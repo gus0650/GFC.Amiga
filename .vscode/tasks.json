@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build",
+      "type": "shell",
+      "command": "make EX=${input:example}",
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Build and run in WinUAE",
+      "type": "shell",
+      "command": "make run EX=${input:example}",
+      "problemMatcher": []
+    },
+    {
+      "label": "Regenerate a500lib.h",
+      "type": "shell",
+      "command": "make header",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "example",
+      "type": "pickString",
+      "description": "Program to build",
+      "options": ["01_copper", "02_vsprites", "03_tilemap", "04_bobs", "05_sound"],
+      "default": "02_vsprites"
+    }
+  ]
+}

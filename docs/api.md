@@ -1,0 +1,249 @@
+# API reference
+
+All functions come from `a500lib.h`. Types: `UBYTE`/`BYTE` (8 bit),
+`UWORD`/`WORD` (16), `ULONG`/`LONG` (32), `BOOL`. Colours are 12-bit
+`0xRGB` values.
+
+**Chip RAM.** Anything the custom chips read (bitmaps, bobs, copper
+lists, samples) must be in chip RAM: either `sys_alloc_chip()` or a static
+array declared with vbcc's `__chip` keyword. Vsprite images can be anywhere,
+because the multiplexer copies them.
+
+---
+
+## sys
+
+```c
+BOOL  sys_init(void);
+void  sys_exit(void);
+```
+`sys_init()` opens graphics.library, saves the screen, takes the blitter,
+calls `Forbid()`, installs vertical-blank and keyboard interrupt servers and
+switches off all DMA channels. Returns 0 on failure. `sys_exit()` undoes
+everything and frees memory from `sys_alloc_chip()`. Call it before
+`main()` returns. The OS stays frozen in between: no DOS, no file loading.
+Load files before `sys_init()`.
+
+```c
+void  sys_wait_vbl(void);
+void  sys_wait_line(UWORD line);
+extern volatile ULONG sys_frame_count;
+extern void (*sys_vbl_hook)(void);
+```
+`sys_wait_vbl()` waits for the next vertical blank (50 Hz). `sys_wait_line()`
+busy-waits for a raster line (0–312). `sys_vbl_hook`, if set, is called
+inside the interrupt: keep it short.
+
+```c
+void *sys_alloc_chip(ULONG bytes);
+```
+Cleared chip RAM, freed by `sys_exit()`. Up to 32 allocations.
+
+```c
+UWORD sys_rand(void);
+void  sys_srand(UWORD seed);
+```
+
+---
+
+## copper
+
+```c
+void   cop_begin(UWORD *chipbuf);
+void   cop_move(UWORD reg, UWORD val);
+void   cop_wait(UWORD y, UWORD x);
+void   cop_end(void);
+UWORD *cop_pos(void);
+void   cop_start(UWORD *list);
+#define COP_SCREEN_Y(s)
+```
+Writes copper instructions into a buffer. Register names come from `hw.h`
+(`COLOR00`, `BPLCON1`, …). `cop_wait()` takes a raster line and inserts the
+extra wait needed past line 255. `COP_SCREEN_Y(s)` turns screen line `s` into a
+raster line. Remember `cop_pos() + 1` before a `cop_move()` to change that
+value later without rebuilding the list (see `01_copper`).
+
+You normally don't call `cop_start()`: `display_init()` builds the main list
+and leaves room for your effects. See `display_cop_user()`.
+
+---
+
+## display
+
+```c
+typedef struct { UBYTE *data; UWORD w, h, depth, bpr; } Bitmap;
+#define BM_BYTES(w, h, depth)
+void   bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth);
+void   bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE colour);
+UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane);
+```
+Bitmaps are **interleaved**: each row holds plane 0, then plane 1, and so
+on. One blit then covers all planes. `bpr` = bytes per row of one plane.
+`bm_plot()` is a slow CPU plot for setup work.
+
+```c
+void   display_init(const Bitmap *bm, UWORD flags);
+void   display_on(void);
+void   display_show(const Bitmap *bm, UWORD x, UWORD y);
+```
+`display_init()` builds the copper list for a PAL 320×256 screen with
+`bm->depth` planes (1–5) and starts it. `display_on()` turns on bitplane,
+sprite, copper and blitter DMA. `display_show()` shows `bm` from pixel
+`(x, y)`: use it for double buffering and scrolling.
+
+Flag `DISPLAY_HSCROLL` enables smooth x scrolling. The bitmap must be at
+least `x + 336` pixels wide, and hardware sprite 7 is lost.
+
+```c
+void   pal_set(UWORD first, const UWORD *rgb4, UWORD count);
+void   display_set_sprite_ptr(UWORD n, const UWORD *chipdata);
+UWORD *display_cop_user(void);
+```
+`display_cop_user()` returns where the copper list ends. Add raster
+effects there with `cop_begin()` … `cop_end()` (about 900 words free).
+`display_set_sprite_ptr()` sets raw hardware sprite data. Don't use it on
+channels the multiplexer owns.
+
+---
+
+## blit
+
+```c
+typedef struct { const UWORD *img, *mask; UWORD w, h, depth; } Bob;
+void blit_wait(void);
+void blit_clear(Bitmap *dst, UWORD x, UWORD y, UWORD w, UWORD h);
+void blit_copy(const Bitmap *src, UWORD sx, UWORD sy,
+               Bitmap *dst, UWORD dx, UWORD dy, UWORD w, UWORD h);
+void blit_bob(Bitmap *dst, const Bob *bob, WORD x, WORD y);
+void blit_restore(const Bitmap *bg, Bitmap *dst, const Bob *bob, WORD x, WORD y);
+void bob_make_mask(const UWORD *img, UWORD *mask, UWORD w, UWORD h, UWORD depth);
+```
+- `blit_clear` / `blit_copy` work in whole 16-pixel words. `blit_copy`
+  needs `sx & 15 == dx & 15` and equal depths.
+- `blit_bob` draws a masked bob at any x (cookie cut). The bob's `img` is
+  interleaved like a bitmap, and `w` is a multiple of 16. The mask is the
+  OR of all planes, repeated per plane: `bob_make_mask()` builds it. A bob
+  not fully inside the bitmap is skipped, so leave 16 pixels at the right.
+- `blit_restore` copies the area under a bob back from a clean background.
+- Blits run in the background. Functions wait for the previous blit
+  before starting. Call `blit_wait()` before the CPU touches blitted memory.
+- One blit handles at most 1024 rows, counting `h × depth` (e.g. 204
+  lines at 5 planes). Split bigger copies (see `04_bobs`).
+
+---
+
+## sprite: vsprites and multiplexer
+
+```c
+typedef struct {
+    const UWORD *data;   /* h lines x 2 words (plane 0, plane 1) */
+    WORD  x, y;          /* screen position */
+    UWORD h;
+    UBYTE visible;
+    UBYTE channel;       /* set by spr_mux_update, SPR_NONE if not shown */
+} VSprite;
+
+void  vspr_init(VSprite *vs, const UWORD *data, UWORD h);
+void  spr_mux_init(UBYTE first, UBYTE count);
+BOOL  spr_mux_add(VSprite *vs);
+void  spr_mux_remove(VSprite *vs);
+UWORD spr_mux_update(void);
+```
+A vsprite is a 16-pixel-wide image in 3 colours plus transparency, any
+height. Register up to `SPR_MAX_VSPRITES` (32, define it larger before the
+include for more) with `spr_mux_add()`. Call `spr_mux_update()` once per
+frame right after `sys_wait_vbl()`. It sorts the vsprites by y, packs them onto the
+hardware channels, and returns how many didn't fit.
+
+`spr_mux_init(0, 8)` uses all channels. Use `(0, 7)` with
+`DISPLAY_HSCROLL`. Reserve channels for other uses by starting higher.
+
+Image format per line: `{ plane0, plane1 }`. Pixel colour = plane1 bit × 2
++ plane0 bit. Colours by channel pair: 0–1 → COLOR17–19, 2–3 → 21–23,
+4–5 → 25–27, 6–7 → 29–31. A vsprite can land on any channel, so give
+all pairs the same colours, or reserve channels.
+
+Partly off-screen vsprites are clipped. More than 8 (or `count`) on the same
+lines → some are dropped that frame. See hardware-notes.md.
+
+---
+
+## collide
+
+```c
+typedef struct { WORD x, y, w, h; } Rect;
+BOOL  rect_overlap(const Rect *a, const Rect *b);
+BOOL  rect_contains(const Rect *r, WORD x, WORD y);
+BOOL  vspr_collide(const VSprite *a, const VSprite *b);
+BOOL  vspr_rect(const VSprite *a, const Rect *r);
+WORD  vspr_collide_any(const VSprite *a, VSprite *const *list, UWORD n);
+void  coll_hw_setup(UWORD clxcon);
+UWORD coll_hw_read(void);
+```
+`vspr_collide()` checks bounding boxes, then pixels: a hit needs two
+non-transparent pixels on top of each other. It works on positions, so it
+works for vsprites that were dropped. `vspr_collide_any()` returns the
+index of the first hit or -1.
+
+The hardware register (`CLX_*` bits) sees only what was actually shown, and
+it can't tell multiplexed vsprites apart: use it for sprite–background tests.
+
+---
+
+## tilemap
+
+```c
+#define TILE_SIZE 16
+typedef struct { const Bitmap *tiles; UBYTE *map; UWORD w, h; } Tilemap;
+
+void  tilemap_init(Tilemap *tm, const Bitmap *tiles, UBYTE *map, UWORD w, UWORD h);
+UBYTE tilemap_get(const Tilemap *tm, WORD tx, WORD ty);
+void  tilemap_set(Tilemap *tm, UWORD tx, UWORD ty, UBYTE tile);
+void  tilemap_draw_tile(const Tilemap *tm, Bitmap *dst, UWORD tx, UWORD ty, UWORD dx, UWORD dy);
+void  tilemap_draw(const Tilemap *tm, Bitmap *dst, UWORD tx, UWORD ty, UWORD tw, UWORD th);
+UBYTE tilemap_at_pixel(const Tilemap *tm, WORD px, WORD py);
+BOOL  tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h, UBYTE solid_from);
+```
+The tileset is a 16-pixel-wide bitmap with tile *n* at y = *n*×16, same
+depth as the target. Up to 256 tiles. `tilemap_draw()` draws map tiles to the
+same tile positions in `dst`. `tilemap_draw_tile()` draws one map tile anywhere
+(dx multiple of 16). `tilemap_set()` changes the map only: redraw the tile
+yourself. Outside the map, `tilemap_get()` returns 0.
+
+For collision, number the tiles so that all solid ones come last, and test
+with `tilemap_rect_solid(…, first_solid)`.
+
+Scrolling: draw the map into a bitmap wider than the screen and move it
+with `display_show(x, y)` + `DISPLAY_HSCROLL` (see `03_tilemap`). A map
+larger than a bitmap needs edge redrawing, which isn't part of 0.1.0.
+
+---
+
+## input
+
+```c
+UWORD joy_read(UBYTE port);     /* JOY_UP|JOY_DOWN|JOY_LEFT|JOY_RIGHT|JOY_FIRE */
+BOOL  mouse_left(void);
+BOOL  key_down(UBYTE rawkey);
+BOOL  key_hit(UBYTE rawkey);
+```
+Port 1 is the joystick port, 0 the mouse port. Raw key constants:
+`KEY_ESC`, `KEY_SPACE`, `KEY_RETURN`, `KEY_UP/DOWN/LEFT/RIGHT`, `KEY_F1`,
+`KEY_P`, `KEY_Q`, `KEY_A`, `KEY_Z`. Other keys use raw keycodes (0x00–0x67).
+`key_hit()` is true once per press. Call it for a key every frame.
+
+---
+
+## audio
+
+```c
+#define AUDIO_PERIOD(hz)
+void sfx_play(UBYTE ch, const BYTE *sample, UWORD len_words, UWORD period, UBYTE volume);
+void sfx_loop(UBYTE ch, const BYTE *sample, UWORD len_words, UWORD period, UBYTE volume);
+void sfx_stop(UBYTE ch);
+void sfx_volume(UBYTE ch, UBYTE volume);
+```
+8-bit signed samples in chip RAM, length in **words** (bytes / 2, max
+65535), volume 0–64, period from `AUDIO_PERIOD(rate)` (PAL; at most about
+28 kHz). `sfx_play()` waits about 4 raster lines while it starts the channel.
+There is no music player yet.

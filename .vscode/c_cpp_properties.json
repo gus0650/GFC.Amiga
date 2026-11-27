@@ -1,0 +1,12 @@
+{
+  "configurations": [
+    {
+      "name": "vbcc Amiga 500",
+      "includePath": ["${workspaceFolder}", "${workspaceFolder}/engine"],
+      "defines": [],
+      "cStandard": "c99",
+      "intelliSenseMode": "gcc-x86"
+    }
+  ],
+  "version": 4
+}

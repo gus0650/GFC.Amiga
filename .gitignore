@@ -1,0 +1,10 @@
+# build output
+dh0/*
+!dh0/s/
+*.o
+
+# Kickstart ROMs must never be committed
+*.rom
+*.ROM
+rom.key
+kick*.*

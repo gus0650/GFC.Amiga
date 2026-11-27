@@ -1,0 +1,17 @@
+; WinUAE config: stock Amiga 500 (68000, OCS, 512K chip + 512K slow, PAL).
+; The Kickstart ROM and the dh0 folder are passed on the command line
+; (see Makefile / .vscode/tasks.json) so no ROM path lives in the repo.
+config_description=a500lib - Amiga 500
+use_gui=no
+cpu_type=68000
+cpu_speed=real
+cpu_compatible=true
+cycle_exact=true
+chipset=ocs
+chipset_compatible=A500
+ntsc=false
+chipmem_size=1
+bogomem_size=2
+fastmem_size=0
+nr_floppies=1
+floppy0=

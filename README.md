@@ -1,0 +1,91 @@
+# a500lib
+
+A small C game library for the **Amiga 500** (68000, OCS, 512 KB chip RAM),
+built with **vbcc**. It drives the hardware directly — copper, blitter,
+sprites, Paula — and uses the OS only to take over the machine and give it
+back cleanly.
+
+It ships as **one header file**, `a500lib.h`, so it works in a normal vbcc
+project and in single-file environments such as the
+[Retro Game Coders online IDE](docs/retrocoding-ide.md).
+
+> **Status: 0.1.0, untested.** The code has been checked with a host C
+> compiler only. It has not yet been compiled with vbcc or run in WinUAE.
+> Expect fixes after the first real build.
+
+## Features
+
+| Module | What it does |
+|---|---|
+| `sys` | Takes over and restores the system, vertical-blank sync, frame counter, chip RAM allocation, random numbers |
+| `copper` | Build copper lists: `cop_move`, `cop_wait` (handles line 255+) |
+| `display` | Interleaved bitmaps, PAL 320×256 lowres up to 32 colours, palette, optional smooth horizontal scrolling, copper effects area |
+| `blit` | Blitter clear and copy, masked bobs at any x, background restore |
+| `sprite` | **Virtual sprites + multiplexer**: any number of 16-px, 3-colour vsprites spread over the 8 hardware sprites |
+| `collide` | Rectangle tests, **pixel-exact vsprite collisions**, hardware collision register |
+| `tilemap` | **16×16 tile maps** drawn with the blitter, tile lookup and solid-tile collision |
+| `input` | Joysticks, mouse buttons, keyboard (raw keys, held and hit) |
+| `audio` | Sound effects on Paula's 4 channels: one-shot, looping, volume |
+
+## Quick start
+
+```c
+#define A500LIB_IMPLEMENTATION      /* in exactly one .c file */
+#include "a500lib.h"
+
+int main(void)
+{
+    Bitmap screen;
+    void *mem;
+
+    if (!sys_init()) return 20;
+    mem = sys_alloc_chip(BM_BYTES(320, 256, 4));
+    bm_init(&screen, mem, 320, 256, 4);
+    display_init(&screen, 0);
+    display_on();
+
+    while (!key_down(KEY_ESC)) {
+        sys_wait_vbl();
+        /* game here */
+    }
+    sys_exit();
+    return 0;
+}
+```
+
+Build with `vc +kick13 -c99 -O2 -cpu=68000 -I. game.c -o game`, or use
+the Makefile.
+
+## Examples
+
+| | |
+|---|---|
+| [`01_copper`](examples/01_copper/main.c) | Copper rainbow, 120 colour changes per frame |
+| [`02_vsprites`](examples/02_vsprites/main.c) | 25 sprites on 8 channels with the multiplexer, pixel-exact collisions, a beep on hit |
+| [`03_tilemap`](examples/03_tilemap/main.c) | Two-screen tile map, smooth scrolling, platformer player colliding with tiles |
+| [`04_bobs`](examples/04_bobs/main.c) | 10 masked 16-colour bobs, double buffered |
+| [`05_sound`](examples/05_sound/main.c) | Sound effects generated in code, one per channel |
+
+All graphics and sounds are generated in code, so every example is a single
+file. `make EX=03_tilemap run` builds one and starts it in WinUAE.
+
+## Documentation
+
+- [Setup on Windows](docs/setup-windows.md): vbcc, make, WinUAE, VS Code
+- [API reference](docs/api.md)
+- [Hardware notes and limits](docs/hardware-notes.md)
+- [Using it in the Retro Game Coders IDE](docs/retrocoding-ide.md)
+- [Changing the library](docs/developing.md)
+
+## Layout
+
+```
+a500lib.h        the library (generated - edit engine/ instead)
+engine/          library sources, one module per file
+examples/        example programs
+tools/           amalgamate.py builds a500lib.h
+uae/a500.uae     WinUAE config (no ROM inside)
+dh0/             emulated hard drive: build output + s/startup-sequence
+```
+
+Kickstart ROMs are never part of this repository. `.gitignore` blocks them.
