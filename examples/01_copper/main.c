@@ -45,7 +45,7 @@ int main(void)
     cop_end();
     display_on();
 
-    while (!key_down(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !mouse_left()) {
         UWORD j = joy_read(1);
         sys_wait_vbl();
         if ((j & JOY_UP) && speed < 8)  speed++;

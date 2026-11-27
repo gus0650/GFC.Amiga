@@ -4,6 +4,7 @@
 volatile ULONG sys_frame_count;
 void (*sys_vbl_hook)(void);
 volatile UBYTE key_state[128];
+volatile UBYTE key_pressed[128];
 
 static void *gfxbase;
 static void *oldview;
@@ -44,6 +45,8 @@ static SYS_ISR int kbd_server(void)
     code = (UBYTE)~code;
     code = (UBYTE)((code >> 1) | (code << 7));   /* bit 7 = key released */
     key_state[code & 0x7f] = (UBYTE)!(code & 0x80);
+    if (!(code & 0x80))
+        key_pressed[code & 0x7f] = 1;    /* latched: short taps aren't lost */
 
     v = (UBYTE)(REGW(VHPOSR) >> 8);       /* hold ~3 raster lines (85 us) */
     while (n) {

@@ -83,11 +83,9 @@ int main(void)
     spr_mux_add(&ship);
     display_on();
 
-    while (!key_down(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !mouse_left()) {
         UWORD j = joy_read(1);
 
-        sys_wait_vbl();
-        spr_mux_update();               /* shows this frame's positions */
         t++;
 
         if ((j & JOY_LEFT) && ship.x > 0)      ship.x -= 2;
@@ -113,6 +111,9 @@ int main(void)
             }
         }
         if ((t & 7) == 0) REGW(COLOR00) = 0x000;
+
+        spr_mux_update();               /* visible from the next frame */
+        sys_wait_vbl();
     }
 
     sys_exit();

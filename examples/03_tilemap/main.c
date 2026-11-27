@@ -61,7 +61,7 @@ static void make_map(void)
     for (x = 5; x < 10; x++)   map[10 * MAP_W + x] = T_BRICK;
     for (x = 15; x < 19; x++)  map[7 * MAP_W + x]  = T_BRICK;
     for (x = 30; x < 36; x++)  map[9 * MAP_W + x]  = T_BRICK;
-    for (y = 11; y < 14; y++)  map[y * MAP_W + 22] = T_BLOCK;
+    for (y = 12; y < 14; y++)  map[y * MAP_W + 22] = T_BLOCK;   /* jumpable */
     for (y = 12; y < 14; y++)  map[y * MAP_W + 37] = T_BLOCK;
     map[0 * MAP_W + 0] = T_SKY;
 }
@@ -117,14 +117,10 @@ int main(void)
     vspr_init(&player, player_img, 16);
     spr_mux_add(&player);
 
-    while (!key_down(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !mouse_left()) {
         UWORD j = joy_read(1);
         WORD dx = 0, step;
         BOOL fire = (j & JOY_FIRE) != 0;
-
-        sys_wait_vbl();
-        display_show(&world, (UWORD)cam, 0);
-        spr_mux_update();
 
         /* horizontal: move if the 12x16 body doesn't hit a solid tile */
         if (j & JOY_LEFT)  dx = -2;
@@ -156,6 +152,10 @@ int main(void)
         if (cam > WORLD_W - 336) cam = WORLD_W - 336;
         player.x = (WORD)(px - cam);
         player.y = py;
+
+        display_show(&world, (UWORD)cam, 0);   /* both take effect at the */
+        spr_mux_update();                      /* next vertical blank     */
+        sys_wait_vbl();
     }
 
     sys_exit();

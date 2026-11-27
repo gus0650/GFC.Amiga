@@ -55,7 +55,7 @@ int main(void)
     display_init(&screen, 0);
     display_on();
 
-    while (!key_down(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !mouse_left()) {
         UWORD j = joy_read(1), pressed = (UWORD)(j & ~prev);
         UWORD c, col = 0;
         prev = j;

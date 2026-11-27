@@ -90,7 +90,7 @@ int main(void)
         m[i].oldx[0] = m[i].oldx[1] = -1;
     }
 
-    while (!key_down(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !mouse_left()) {
         Bitmap *back = &buf[cur];
 
         /* 1. erase where this buffer drew bobs two frames ago */
@@ -110,9 +110,10 @@ int main(void)
         }
         blit_wait();
 
-        /* 3. show it at the next vertical blank, then draw into the other */
-        sys_wait_vbl();
+        /* 3. queue it for display; after the next vertical blank it is on
+              screen and the other buffer is free to draw into */
         display_show(back, 0, 0);
+        sys_wait_vbl();
         cur ^= 1;
     }
 

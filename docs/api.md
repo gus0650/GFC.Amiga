@@ -30,7 +30,17 @@ void  sys_wait_line(UWORD line);
 extern volatile ULONG sys_frame_count;
 extern void (*sys_vbl_hook)(void);
 ```
-`sys_wait_vbl()` waits for the next vertical blank (50 Hz). `sys_wait_line()`
+`sys_wait_vbl()` waits for the next vertical blank (50 Hz). A good frame loop:
+
+```c
+while (running) {
+    /* read input, move things, draw into the back buffer */
+    display_show(back, 0, 0);   /* new bitplane pointers ...      */
+    spr_mux_update();           /* ... and sprites ...            */
+    sys_wait_vbl();             /* ... are on screen from here on */
+    /* swap buffers */
+}
+``` `sys_wait_line()`
 busy-waits for a raster line (0–312). `sys_vbl_hook`, if set, is called
 inside the interrupt: keep it short.
 
@@ -89,7 +99,9 @@ void   display_show(const Bitmap *bm, UWORD x, UWORD y);
 `display_init()` builds the copper list for a PAL 320×256 screen with
 `bm->depth` planes (1–5) and starts it. `display_on()` turns on bitplane,
 sprite, copper and blitter DMA. `display_show()` shows `bm` from pixel
-`(x, y)`: use it for double buffering and scrolling.
+`(x, y)`: use it for double buffering and scrolling. It changes the copper
+list, so it takes effect at the **next** vertical blank. With double
+buffering, call it, then `sys_wait_vbl()`, then draw into the other buffer.
 
 Flag `DISPLAY_HSCROLL` enables smooth x scrolling. The bitmap must be at
 least `x + 336` pixels wide, and hardware sprite 7 is lost.
@@ -230,7 +242,9 @@ BOOL  key_hit(UBYTE rawkey);
 Port 1 is the joystick port, 0 the mouse port. Raw key constants:
 `KEY_ESC`, `KEY_SPACE`, `KEY_RETURN`, `KEY_UP/DOWN/LEFT/RIGHT`, `KEY_F1`,
 `KEY_P`, `KEY_Q`, `KEY_A`, `KEY_Z`. Other keys use raw keycodes (0x00–0x67).
-`key_hit()` is true once per press. Call it for a key every frame.
+`key_hit()` is true once for every press, even a tap shorter than a frame
+(the keyboard interrupt latches it). Use it for actions, `key_down()` for
+keys that are held.
 
 ---
 

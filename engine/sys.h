@@ -11,6 +11,7 @@ void  sys_exit(void);
 extern volatile ULONG sys_frame_count;    /* +1 every vertical blank */
 extern void (*sys_vbl_hook)(void);        /* optional, runs in the VBL interrupt */
 extern volatile UBYTE key_state[128];     /* 1 = raw key held (see input.h) */
+extern volatile UBYTE key_pressed[128];   /* set on key down, cleared by key_hit() */
 
 void  sys_wait_vbl(void);                 /* wait for the next vertical blank */
 void  sys_wait_line(UWORD line);          /* wait for raster line 0..312 */

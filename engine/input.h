@@ -12,7 +12,8 @@
 UWORD joy_read(UBYTE port);     /* port 1 = joystick port, 0 = mouse port */
 BOOL  mouse_left(void);
 BOOL  key_down(UBYTE rawkey);   /* raw key held now */
-BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call */
+BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call;
+                                   catches taps shorter than a frame */
 
 /* raw key codes */
 #define KEY_ESC    0x45

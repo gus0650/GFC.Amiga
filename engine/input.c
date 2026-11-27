@@ -17,13 +17,11 @@ BOOL mouse_left(void) { return !(CIAA_PRA & 0x40); }
 
 BOOL key_down(UBYTE rawkey) { return key_state[rawkey & 0x7f]; }
 
-static UBYTE key_prev[128];
-
 BOOL key_hit(UBYTE rawkey)
 {
     UBYTE k = (UBYTE)(rawkey & 0x7f);
-    UBYTE now = key_state[k];
-    BOOL hit = now && !key_prev[k];
-    key_prev[k] = now;
-    return hit;
+    if (!key_pressed[k])
+        return 0;
+    key_pressed[k] = 0;
+    return 1;
 }

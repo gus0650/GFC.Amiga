@@ -1,4 +1,4 @@
-/* a500lib.h 0.1.0 - single-header Amiga 500 (OCS) game library for vbcc
+/* a500lib.h 0.1.1 - single-header Amiga 500 (OCS) game library for vbcc
  *
  * GENERATED from engine/ by tools/amalgamate.py - edit the files in engine/.
  *
@@ -9,7 +9,7 @@
  */
 #ifndef A500LIB_H
 #define A500LIB_H
-#define A500LIB_VERSION "0.1.0"
+#define A500LIB_VERSION "0.1.1"
 
 /* ---- hw.h ---- */
 /* hw.h - Amiga OCS hardware definitions, no NDK needed.
@@ -126,6 +126,7 @@ void  sys_exit(void);
 extern volatile ULONG sys_frame_count;    /* +1 every vertical blank */
 extern void (*sys_vbl_hook)(void);        /* optional, runs in the VBL interrupt */
 extern volatile UBYTE key_state[128];     /* 1 = raw key held (see input.h) */
+extern volatile UBYTE key_pressed[128];   /* set on key down, cleared by key_hit() */
 
 void  sys_wait_vbl(void);                 /* wait for the next vertical blank */
 void  sys_wait_line(UWORD line);          /* wait for raster line 0..312 */
@@ -359,7 +360,8 @@ BOOL  tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
 UWORD joy_read(UBYTE port);     /* port 1 = joystick port, 0 = mouse port */
 BOOL  mouse_left(void);
 BOOL  key_down(UBYTE rawkey);   /* raw key held now */
-BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call */
+BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call;
+                                   catches taps shorter than a frame */
 
 /* raw key codes */
 #define KEY_ESC    0x45
@@ -461,6 +463,7 @@ void  __os_DisownBlitter(void *);
 volatile ULONG sys_frame_count;
 void (*sys_vbl_hook)(void);
 volatile UBYTE key_state[128];
+volatile UBYTE key_pressed[128];
 
 static void *gfxbase;
 static void *oldview;
@@ -501,6 +504,8 @@ static SYS_ISR int kbd_server(void)
     code = (UBYTE)~code;
     code = (UBYTE)((code >> 1) | (code << 7));   /* bit 7 = key released */
     key_state[code & 0x7f] = (UBYTE)!(code & 0x80);
+    if (!(code & 0x80))
+        key_pressed[code & 0x7f] = 1;    /* latched: short taps aren't lost */
 
     v = (UBYTE)(REGW(VHPOSR) >> 8);       /* hold ~3 raster lines (85 us) */
     while (n) {
@@ -1128,15 +1133,13 @@ BOOL mouse_left(void) { return !(CIAA_PRA & 0x40); }
 
 BOOL key_down(UBYTE rawkey) { return key_state[rawkey & 0x7f]; }
 
-static UBYTE key_prev[128];
-
 BOOL key_hit(UBYTE rawkey)
 {
     UBYTE k = (UBYTE)(rawkey & 0x7f);
-    UBYTE now = key_state[k];
-    BOOL hit = now && !key_prev[k];
-    key_prev[k] = now;
-    return hit;
+    if (!key_pressed[k])
+        return 0;
+    key_pressed[k] = 0;
+    return 1;
 }
 
 /* ---- audio.c ---- */

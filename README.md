@@ -9,9 +9,10 @@ It ships as **one header file**, `a500lib.h`, so it works in a normal vbcc
 project and in single-file environments such as the
 [Retro Game Coders online IDE](docs/retrocoding-ide.md).
 
-> **Status: 0.1.0.** The library and all examples compile and link with
-> vbcc 0.9i (`+kick13`, 68000) into Amiga executables. They have **not been
-> run yet** on WinUAE, a real A500 or AROS. Expect fixes after the first run.
+> **Status: 0.1.1.** Builds with vbcc 0.9i (`+kick13`, 68000). All
+> examples run in FS-UAE as a stock A500 (68000, OCS, 512 KB chip + 512 KB slow
+> RAM) on Kickstart 1.3 and 1.2, and quit cleanly back to AmigaDOS. Not yet
+> tried on WinUAE, a real A500 or AROS.
 
 ## Features
 
