@@ -13,7 +13,13 @@ s/startup-sequence     starts the game: <GAME>/<EXE>
 <GAME>/                drawer named after the game
 <GAME>/<EXE>           the program
 <GAME>/<EXE>.info      its Workbench icon
+<GAME>/data/           data files (if examples/<EX>/data/ exists)
 ```
+
+Everything in `examples/<EX>/data/` is copied into the `data` drawer; the
+game reads it as `PROGDIR:data/<name>`. Save files written with
+`file_save("PROGDIR:...")` end up in the game drawer. On a floppy that
+only works if the disk isn't write-protected.
 
 Booting either image starts the game directly. The game can also be
 started from the shell, or from Workbench by its icon.

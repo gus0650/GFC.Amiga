@@ -39,7 +39,7 @@ endif
 
 all: dh0/game
 
-dh0/game: examples/$(EX)/main.c a500lib.h
+dh0/game: examples/$(EX)/main.c a500lib.h FORCE
 	$(CC) $(CFLAGS) -o $@ $<
 
 examples: $(addprefix dh0/,$(EXAMPLES))
@@ -53,9 +53,14 @@ run: dh0/game
 
 # --- disk images ----------------------------------------------------------
 # Both get the same content: s/startup-sequence, $(GAME)/$(EXE) + icon.
+# Files in examples/$(EX)/data/ go into a "data" drawer next to the program
+# (the game reads them as PROGDIR:data/<name>).
+DATA_FILES   = $(wildcard examples/$(EX)/data/*)
+DATA_CONTENT = $(if $(DATA_FILES),+ makedir $(GAME)/data \
+  $(foreach f,$(DATA_FILES),+ write $(f) $(GAME)/data/$(notdir $(f))))
 DISK_CONTENT = + makedir s + write dist/startup-sequence s/startup-sequence \
   + makedir $(GAME) + write dh0/game $(GAME)/$(EXE) \
-  + write assets/icons/game.info $(GAME)/$(EXE).info
+  + write assets/icons/game.info $(GAME)/$(EXE).info $(DATA_CONTENT)
 
 adf: dist/$(GAME).adf
 hdf: dist/$(GAME).hdf
@@ -63,11 +68,11 @@ hdf: dist/$(GAME).hdf
 dist/startup-sequence: FORCE
 	$(file >$@,$(GAME)/$(EXE))
 
-dist/$(GAME).adf: dh0/game dist/startup-sequence assets/icons/game.info
+dist/$(GAME).adf: dh0/game dist/startup-sequence assets/icons/game.info $(DATA_FILES)
 	-$(RM) $(call fix,$@)
 	$(XDFTOOL) $@ create + format $(GAME) ofs + boot install $(DISK_CONTENT)
 
-dist/$(GAME).hdf: dh0/game dist/startup-sequence assets/icons/game.info
+dist/$(GAME).hdf: dh0/game dist/startup-sequence assets/icons/game.info $(DATA_FILES)
 	-$(RM) $(call fix,$@)
 	$(XDFTOOL) $@ create size=2Mi + format $(GAME) ofs $(DISK_CONTENT)
 

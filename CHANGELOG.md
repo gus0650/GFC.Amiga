@@ -6,9 +6,15 @@
   amitools (xdftool). Both boot on the AROS ROM.
 - Testing is done against the AROS ROM only. `make run` uses WinUAE's
   built-in AROS ROM, so no Kickstart file is needed.
-- Work in progress: file loading (`file_load`, `iff_load`, `tilemap_load`)
-  and memory functions `sys_alloc` / `sys_free`, `sys_os_resume` /
-  `sys_os_pause`. Not tested yet.
+- Loading and saving from disk: `file_load`, `file_read`, `file_save`,
+  `file_size`, `DATA_PATH()` (PROGDIR:data/). Works during the game: the
+  machine is handed back to the OS for each call.
+- `iff_load`: IFF ILBM pictures with palette (uncompressed / ByteRun1).
+- `tilemap_load` (raw maps, one byte per tile) and `tiles_from_sheet`.
+- `sys_alloc` / `sys_free` (any or chip RAM), `sys_os_resume` /
+  `sys_os_pause`.
+- Example `06_files`; images get a `data` drawer from `examples/<EX>/data/`.
+- Tested from ADF and HDF on AROS, including saving to the HDF.
 
 ## 0.1.1
 - Fix: short key taps were missed. Key presses are now latched in the

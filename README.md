@@ -27,6 +27,8 @@ project and in single-file environments such as the
 | `tilemap` | **16×16 tile maps** drawn with the blitter, tile lookup and solid-tile collision |
 | `input` | Joysticks, mouse buttons, keyboard (raw keys, held and hit) |
 | `audio` | Sound effects on Paula's 4 channels: one-shot, looping, volume |
+| `file` | Load and save files from disk (`PROGDIR:data/`), also during the game |
+| `iff` | Load IFF ILBM pictures with palette (uncompressed or ByteRun1) |
 
 Games ship as a bootable **ADF** floppy and a bootable **HDF** hardfile,
 built by `make adf` / `make hdf` ([details](docs/disk-images.md)).
@@ -69,9 +71,11 @@ the Makefile.
 | [`03_tilemap`](examples/03_tilemap/main.c) | Two-screen tile map, smooth scrolling, platformer player colliding with tiles |
 | [`04_bobs`](examples/04_bobs/main.c) | 10 masked 16-colour bobs, double buffered |
 | [`05_sound`](examples/05_sound/main.c) | Sound effects generated in code, one per channel |
+| [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 
-All graphics and sounds are generated in code, so every example is a single
-file. `make EX=03_tilemap run` builds one and starts it in WinUAE.
+Examples 01–05 generate their graphics and sounds in code (single file).
+06 loads its data from `examples/06_files/data/`, so build it as an ADF or
+HDF: `make adf EX=06_files GAME=Files`. `make EX=03_tilemap run` builds one and starts it in WinUAE.
 
 ## Documentation
 

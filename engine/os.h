@@ -42,6 +42,7 @@ LONG  __os_Open(__reg("a6") void *, __reg("d1") const char *name, __reg("d2") LO
 void  __os_Close(__reg("a6") void *, __reg("d1") LONG fh) = "\tjsr\t-36(a6)";
 LONG  __os_Read(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") void *buf, __reg("d3") LONG len) = "\tjsr\t-42(a6)";
 LONG  __os_Seek(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") LONG pos, __reg("d3") LONG mode) = "\tjsr\t-66(a6)";
+LONG  __os_Write(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") const void *buf, __reg("d3") LONG len) = "\tjsr\t-48(a6)";
 #else   /* host compilers: plain prototypes, for syntax checks only */
 void  __os_Forbid(void *);
 void  __os_Permit(void *);
@@ -60,9 +61,11 @@ LONG  __os_Open(void *, const char *, LONG);
 void  __os_Close(void *, LONG);
 LONG  __os_Read(void *, LONG, void *, LONG);
 LONG  __os_Seek(void *, LONG, LONG, LONG);
+LONG  __os_Write(void *, LONG, const void *, LONG);
 #endif
 
 #define MODE_OLDFILE       1005
+#define MODE_NEWFILE       1006
 #define OFFSET_BEGINNING   (-1)
 #define OFFSET_END         1
 

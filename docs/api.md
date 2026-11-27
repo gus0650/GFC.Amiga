@@ -45,9 +45,20 @@ busy-waits for a raster line (0–312). `sys_vbl_hook`, if set, is called
 inside the interrupt: keep it short.
 
 ```c
+void *sys_alloc(ULONG bytes, UWORD where);   /* MEM_ANY or MEM_CHIP */
 void *sys_alloc_chip(ULONG bytes);
+void  sys_free(void *p);
 ```
-Cleared chip RAM, freed by `sys_exit()`. Up to 32 allocations.
+Cleared memory. Works before `sys_init()` too. Everything still allocated
+is freed by `sys_exit()`. Up to 64 allocations.
+
+```c
+void  sys_os_resume(void);
+void  sys_os_pause(void);
+BOOL  sys_is_taken(void);
+```
+Hand the machine back to AmigaOS for a moment and take it again. The file
+functions do this themselves; you rarely need it.
 
 ```c
 UWORD sys_rand(void);
@@ -261,3 +272,55 @@ void sfx_volume(UBYTE ch, UBYTE volume);
 65535), volume 0–64, period from `AUDIO_PERIOD(rate)` (PAL; at most about
 28 kHz). `sfx_play()` waits about 4 raster lines while it starts the channel.
 There is no music player yet.
+
+---
+
+## file – loading and saving
+
+```c
+#define DATA_PATH(f)   /* "PROGDIR:data/" f */
+LONG  file_size(const char *name);
+void *file_load(const char *name, ULONG *size, UWORD where);
+LONG  file_read(const char *name, void *buf, ULONG max);
+BOOL  file_save(const char *name, const void *data, ULONG size);
+```
+Files are read and written with AmigaDOS. Data files go in a `data`
+drawer next to the program: `DATA_PATH("tiles.iff")`. `PROGDIR:` needs
+AROS or Kickstart 2.0+.
+
+- `file_load` puts the whole file in new memory (`MEM_ANY` or `MEM_CHIP`).
+  Free it with `sys_free()`, or leave it to `sys_exit()`.
+- `file_read` reads into your buffer, `file_save` writes a raw block, and
+  replaces an existing file. What's in the block is up to your game
+  (e.g. a struct with a magic word, as in `06_files`).
+- **During the game** each call hands the machine back to the OS while it
+  runs: the display keeps going, but the game loop stops until the disk
+  is done. Load before `sys_init()` where you can.
+- `file_save` fails on a write-protected floppy or a full disk. Saving
+  inside the Retro Game Coders IDE probably isn't kept.
+
+---
+
+## iff – pictures
+
+```c
+BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours);
+```
+Loads an IFF ILBM into new chip RAM as an interleaved `Bitmap`. 1–5
+planes, uncompressed or ByteRun1, a mask plane is skipped. `palette`
+(may be NULL) gets up to 32 colours as `0xRGB`, `ncolours` how many.
+Free with `sys_free(bm->data)`.
+
+## tilemap – loading
+
+```c
+BOOL tilemap_load(Tilemap *tm, const Bitmap *tiles, const char *name, UWORD w, UWORD h);
+BOOL tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count);
+```
+- Map files are **raw**: one byte per tile, row by row, no header, exactly
+  `w * h` bytes. Width and height come from your code.
+- Tile pictures are **sheets**: 16×16 tiles side by side in rows, numbered
+  left to right, then the next row. `tiles_from_sheet` turns a sheet (e.g.
+  from `iff_load`) into the tile column a `Tilemap` uses. `count` = 0
+  takes all. Needs the blitter, so call it after `sys_init()` +
+  `display_on()`.

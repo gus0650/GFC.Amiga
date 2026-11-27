@@ -75,3 +75,17 @@ LONG file_read(const char *name, void *buf, ULONG max)
     file_os_end(was);
     return got;
 }
+
+BOOL file_save(const char *name, const void *data, ULONG size)
+{
+    BOOL was = file_os_begin();
+    void *dos = sys_dosbase();
+    BOOL ok = 0;
+    LONG fh = dos ? __os_Open(dos, name, MODE_NEWFILE) : 0;
+    if (fh) {
+        ok = __os_Write(dos, fh, data, (LONG)size) == (LONG)size;
+        __os_Close(dos, fh);
+    }
+    file_os_end(was);
+    return ok;
+}

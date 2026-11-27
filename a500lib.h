@@ -151,7 +151,7 @@ void  sys_srand(UWORD seed);
 #endif
 
 /* ---- file.h ---- */
-/* file.h - load files with AmigaDOS. Works before sys_init() and during
+/* file.h - load and save files with AmigaDOS. Works before sys_init() and during
    the game: while the machine is taken over, each call hands it back to
    the OS for the duration of the load (the display keeps running, but
    the game loop stops until the load is done). */
@@ -166,6 +166,15 @@ void *file_load(const char *name, ULONG *size, UWORD where);
 
 /* Read up to max bytes into buf. Returns bytes read or -1. */
 LONG  file_read(const char *name, void *buf, ULONG max);
+
+/* Write size bytes from data to a new file (replaces an existing one).
+   Returns 0 on error, e.g. a write-protected floppy or a full disk. */
+BOOL  file_save(const char *name, const void *data, ULONG size);
+
+/* Data files live in a "data" drawer next to the program:
+   iff_load(DATA_PATH("tiles.iff"), ...). PROGDIR: needs AROS or
+   Kickstart 2.0+. */
+#define DATA_PATH(f) "PROGDIR:data/" f
 #endif
 
 /* ---- copper.h ---- */
@@ -500,6 +509,7 @@ LONG  __os_Open(__reg("a6") void *, __reg("d1") const char *name, __reg("d2") LO
 void  __os_Close(__reg("a6") void *, __reg("d1") LONG fh) = "\tjsr\t-36(a6)";
 LONG  __os_Read(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") void *buf, __reg("d3") LONG len) = "\tjsr\t-42(a6)";
 LONG  __os_Seek(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") LONG pos, __reg("d3") LONG mode) = "\tjsr\t-66(a6)";
+LONG  __os_Write(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") const void *buf, __reg("d3") LONG len) = "\tjsr\t-48(a6)";
 #else   /* host compilers: plain prototypes, for syntax checks only */
 void  __os_Forbid(void *);
 void  __os_Permit(void *);
@@ -518,9 +528,11 @@ LONG  __os_Open(void *, const char *, LONG);
 void  __os_Close(void *, LONG);
 LONG  __os_Read(void *, LONG, void *, LONG);
 LONG  __os_Seek(void *, LONG, LONG, LONG);
+LONG  __os_Write(void *, LONG, const void *, LONG);
 #endif
 
 #define MODE_OLDFILE       1005
+#define MODE_NEWFILE       1006
 #define OFFSET_BEGINNING   (-1)
 #define OFFSET_END         1
 
@@ -833,6 +845,20 @@ LONG file_read(const char *name, void *buf, ULONG max)
     }
     file_os_end(was);
     return got;
+}
+
+BOOL file_save(const char *name, const void *data, ULONG size)
+{
+    BOOL was = file_os_begin();
+    void *dos = sys_dosbase();
+    BOOL ok = 0;
+    LONG fh = dos ? __os_Open(dos, name, MODE_NEWFILE) : 0;
+    if (fh) {
+        ok = __os_Write(dos, fh, data, (LONG)size) == (LONG)size;
+        __os_Close(dos, fh);
+    }
+    file_os_end(was);
+    return ok;
 }
 
 /* ---- copper.c ---- */
