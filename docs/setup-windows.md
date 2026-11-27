@@ -33,6 +33,16 @@ winget install ezwinports.make
 
 (Or use the `make` from MSYS2.) Test with `make --version`.
 
+## 2b. amitools (for ADF/HDF images)
+
+Install Python 3 (`winget install Python.Python.3.12`), then:
+
+```
+pip install amitools
+```
+
+Test with `xdftool --help`.
+
 ## 3. WinUAE
 
 Install WinUAE and note the path to `winuae64.exe`. No Kickstart ROM is

@@ -28,6 +28,9 @@ project and in single-file environments such as the
 | `input` | Joysticks, mouse buttons, keyboard (raw keys, held and hit) |
 | `audio` | Sound effects on Paula's 4 channels: one-shot, looping, volume |
 
+Games ship as a bootable **ADF** floppy and a bootable **HDF** hardfile,
+built by `make adf` / `make hdf` ([details](docs/disk-images.md)).
+
 ## Quick start
 
 ```c
@@ -76,6 +79,7 @@ file. `make EX=03_tilemap run` builds one and starts it in WinUAE.
 - [API reference](docs/api.md)
 - [Hardware notes and limits](docs/hardware-notes.md)
 - [Using it in the Retro Game Coders IDE](docs/retrocoding-ide.md)
+- [ADF and HDF images](docs/disk-images.md)
 - [Testing](docs/testing.md)
 - [Changing the library](docs/developing.md)
 
@@ -88,6 +92,8 @@ examples/        example programs
 tools/           amalgamate.py builds a500lib.h
 uae/a500.uae     WinUAE config (no ROM inside)
 dh0/             emulated hard drive: build output + s/startup-sequence
+dist/            built ADF / HDF images
+assets/icons/    the default Workbench icon
 ```
 
 Programs are tested on the free AROS ROM. Kickstart ROMs are never part of

@@ -1,4 +1,6 @@
 # build output
+dist/*
+!dist/.gitkeep
 dh0/*
 !dh0/s/
 *.o

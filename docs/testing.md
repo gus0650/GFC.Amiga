@@ -14,8 +14,14 @@ Amiga 500: 68000, OCS, 512 KB chip + 512 KB slow RAM, PAL.
    `03_tilemap`, etc.) and screenshot again.
 5. Press ESC once (a short tap) and check that the AROS shell comes back:
    the system must be restored cleanly.
-6. A change passes when every example shows the right picture and quits
-   back to the shell.
+6. Build the ADF and HDF (`make adf hdf`) and boot each one on its own,
+   the ADF as the only floppy and the HDF as the only hard drive. The
+   game must start by itself and quit back to the shell.
+7. A change passes when every example shows the right picture and quits
+   back to the shell, and both images boot.
+
+The Workbench icon can't be checked this way, because the AROS ROM alone
+has no Workbench.
 
 ## Where it runs
 

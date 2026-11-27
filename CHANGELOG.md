@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- `make adf` / `make hdf`: bootable ADF floppy and 2 MB HDF hardfile (OFS)
+  with s/startup-sequence and a game drawer with a default icon. Needs
+  amitools (xdftool). Both boot on the AROS ROM.
 - Testing is done against the AROS ROM only. `make run` uses WinUAE's
   built-in AROS ROM, so no Kickstart file is needed.
 - Work in progress: file loading (`file_load`, `iff_load`, `tilemap_load`)

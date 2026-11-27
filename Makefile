@@ -4,14 +4,23 @@
 #   make EX=03_tilemap   build another example as dh0/game
 #   make examples        build every example into dh0/<name>
 #   make run             start WinUAE (built-in AROS ROM), dh0/ as boot drive
+#   make adf             bootable floppy image dist/$(GAME).adf
+#   make hdf             bootable 2 MB hardfile  dist/$(GAME).hdf
 #   make header          regenerate a500lib.h from engine/ (needs Python 3)
 #   make clean
+#
+# ADF/HDF need xdftool from amitools (pip install amitools). Both images
+# hold s/startup-sequence (starts the game) and a drawer $(GAME) with the
+# program $(EXE) and its icon. Example: make adf EX=03_tilemap GAME=Tilemap
 #
 # Needs: VBCC environment variable set, vc/vbccm68k/vasmm68k_mot/vlink on PATH.
 # For "make run": WINUAE = path to winuae64.exe. WinUAE's built-in AROS
 # ROM is used, so no Kickstart file is needed.
 
 EX      ?= 02_vsprites
+GAME    ?= Game
+EXE     ?= game
+XDFTOOL ?= xdftool
 CC      := vc
 CFLAGS  := +kick13 -c99 -O2 -cpu=68000 -I.
 EXAMPLES := $(notdir $(wildcard examples/*))
@@ -26,7 +35,7 @@ else
   fix  = $1
 endif
 
-.PHONY: all examples run header clean
+.PHONY: all examples run adf hdf header clean
 
 all: dh0/game
 
@@ -42,8 +51,31 @@ run: dh0/game
 	"$(WINUAE)" -f uae/a500.uae -s "kickstart_rom_file=:AROS" \
 	  -s "filesystem2=rw,DH0:game:$(CURDIR)/dh0,0"
 
+# --- disk images ----------------------------------------------------------
+# Both get the same content: s/startup-sequence, $(GAME)/$(EXE) + icon.
+DISK_CONTENT = + makedir s + write dist/startup-sequence s/startup-sequence \
+  + makedir $(GAME) + write dh0/game $(GAME)/$(EXE) \
+  + write assets/icons/game.info $(GAME)/$(EXE).info
+
+adf: dist/$(GAME).adf
+hdf: dist/$(GAME).hdf
+
+dist/startup-sequence: FORCE
+	$(file >$@,$(GAME)/$(EXE))
+
+dist/$(GAME).adf: dh0/game dist/startup-sequence assets/icons/game.info
+	-$(RM) $(call fix,$@)
+	$(XDFTOOL) $@ create + format $(GAME) ofs + boot install $(DISK_CONTENT)
+
+dist/$(GAME).hdf: dh0/game dist/startup-sequence assets/icons/game.info
+	-$(RM) $(call fix,$@)
+	$(XDFTOOL) $@ create size=2Mi + format $(GAME) ofs $(DISK_CONTENT)
+
+FORCE:
+
 header:
 	python tools/amalgamate.py
 
 clean:
 	-$(RM) $(call fix,dh0/game) $(addprefix $(call fix,dh0/),$(EXAMPLES))
+	-$(RM) $(call fix,dist/*.adf dist/*.hdf dist/startup-sequence)
