@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- `iff_load_sound`: IFF 8SVX sounds (uncompressed, Fibonacci-delta), with
+  `Sound`, `sound_play`, `sound_loop` (one-shot part, then loop part).
+  Example `09_sounds`.
 - `scroll`: horizontal scrolling over maps of any width (ring of 22 columns
   in a 720 px bitmap), 1 or 2 buffers, bob erase by redrawing tiles.
   Example `08_scroll`.

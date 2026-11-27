@@ -271,7 +271,17 @@ void sfx_volume(UBYTE ch, UBYTE volume);
 8-bit signed samples in chip RAM, length in **words** (bytes / 2, max
 65535), volume 0–64, period from `AUDIO_PERIOD(rate)` (PAL; at most about
 28 kHz). `sfx_play()` waits about 4 raster lines while it starts the channel.
-There is no music player yet.
+No music.
+
+```c
+typedef struct { BYTE *data; UWORD len, loop_start, loop_len, period; UBYTE volume; UWORD rate; } Sound;
+void sound_play(UBYTE ch, const Sound *s);
+void sound_loop(UBYTE ch, const Sound *s);
+```
+A `Sound` carries its own settings (lengths in words), usually from
+`iff_load_sound`. `sound_play` plays it once; `sound_loop` plays it and
+then repeats its loop part (or the whole sound if it has none) until
+`sfx_stop`.
 
 ---
 
@@ -310,6 +320,15 @@ Loads an IFF ILBM into new chip RAM as an interleaved `Bitmap`. 1–5
 planes, uncompressed or ByteRun1, a mask plane is skipped. `palette`
 (may be NULL) gets up to 32 colours as `0xRGB`, `ncolours` how many.
 Free with `sys_free(bm->data)`.
+
+```c
+BOOL iff_load_sound(const char *name, Sound *snd);
+```
+Loads an IFF 8SVX sound into chip RAM: uncompressed or Fibonacci-delta,
+first octave only for multi-octave instruments. The one-shot and loop
+(repeat) parts, the sample rate (as `period`, at most about 28 kHz) and
+the volume come from the file. Up to 128 KB of samples. Free with
+`sys_free(snd->data)`.
 
 ## tilemap – loading
 

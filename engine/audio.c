@@ -16,6 +16,25 @@ static void aud_wait_lines(UWORD n)
     }
 }
 
+/* start sample; after Paula has latched it, queue next/next_len (NULL = loop it) */
+static void aud_start2(UBYTE ch, const BYTE *sample, UWORD len, UWORD period,
+                       UBYTE volume, const BYTE *next, UWORD next_len)
+{
+    ch &= 3;
+    REGW(DMACON) = (UWORD)(1 << ch);
+    aud_wait_lines(2);
+    REGL(AUD_LC(ch))  = (ULONG)sample;
+    REGW(AUD_LEN(ch)) = len;
+    REGW(AUD_PER(ch)) = period;
+    REGW(AUD_VOL(ch)) = volume;
+    REGW(DMACON) = (UWORD)(DMAF_SETCLR | (1 << ch));
+    if (next) {
+        aud_wait_lines(2);
+        REGL(AUD_LC(ch))  = (ULONG)next;
+        REGW(AUD_LEN(ch)) = next_len;
+    }
+}
+
 static void aud_start(UBYTE ch, const BYTE *sample, UWORD len, UWORD period,
                   UBYTE volume, BOOL loop)
 {
@@ -55,3 +74,19 @@ void sfx_stop(UBYTE ch)
 }
 
 void sfx_volume(UBYTE ch, UBYTE volume) { REGW(AUD_VOL(ch & 3)) = volume; }
+
+void sound_play(UBYTE ch, const Sound *s)
+{
+    if (s && s->data && s->len)
+        aud_start2(ch, s->data, s->len, s->period, s->volume, silence, 1);
+}
+
+void sound_loop(UBYTE ch, const Sound *s)
+{
+    if (!s || !s->data || !s->len) return;
+    if (s->loop_len)
+        aud_start2(ch, s->data, s->len, s->period, s->volume,
+                   s->data + (ULONG)s->loop_start * 2, s->loop_len);
+    else
+        aud_start2(ch, s->data, s->len, s->period, s->volume, NULL, 0);
+}

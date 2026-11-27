@@ -231,11 +231,48 @@ UWORD *display_cop_user(void);
 
 #endif
 
+/* ---- audio.h ---- */
+/* audio.h - sound effects on Paula's 4 channels (8-bit signed samples) */
+#ifndef AUDIO_H
+#define AUDIO_H
+
+/* PAL period for a sample rate: 3546895 / rate. e.g. 8000 Hz -> 443 */
+#define AUDIO_PERIOD(hz) ((UWORD)(3546895UL / (hz)))
+
+/* Play a sample once on channel ch (0-3). sample must be in chip RAM,
+   len in WORDS (bytes / 2), volume 0-64. */
+void sfx_play(UBYTE ch, const BYTE *sample, UWORD len_words,
+              UWORD period, UBYTE volume);
+/* Same, but loops until sfx_stop(). */
+void sfx_loop(UBYTE ch, const BYTE *sample, UWORD len_words,
+              UWORD period, UBYTE volume);
+void sfx_stop(UBYTE ch);
+
+/* A sound with its settings, e.g. from iff_load_sound(). Lengths in words. */
+typedef struct {
+    BYTE  *data;         /* chip RAM */
+    UWORD  len;          /* whole sample */
+    UWORD  loop_start;   /* where the loop part starts */
+    UWORD  loop_len;     /* 0 = no loop part (one-shot sound) */
+    UWORD  period;       /* from the sample rate */
+    UBYTE  volume;       /* 0-64 */
+    UWORD  rate;         /* samples per second, for information */
+} Sound;
+
+/* Play the whole sound once. */
+void sound_play(UBYTE ch, const Sound *s);
+/* Play it, then repeat the loop part (or the whole sound if it has none)
+   until sfx_stop(ch). */
+void sound_loop(UBYTE ch, const Sound *s);
+void sfx_volume(UBYTE ch, UBYTE volume);
+#endif
+
 /* ---- iff.h ---- */
 /* iff.h - load IFF ILBM pictures (Deluxe Paint, Personal Paint, GrafX2,
    tools/png2iff.py) into an interleaved chip-RAM Bitmap */
 #ifndef IFF_H
 #define IFF_H
+
 
 /* Loads the picture into new chip RAM (free with sys_free(bm->data)).
    palette (may be NULL) receives up to 32 colours as 0xRGB,
@@ -243,6 +280,12 @@ UWORD *display_cop_user(void);
    Supports 1-5 planes, uncompressed or ByteRun1, with or without a
    mask plane (the mask is skipped). Returns 0 on error. */
 BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours);
+/* Load an IFF 8SVX sound into chip RAM (free with sys_free(snd->data)).
+   Uncompressed or Fibonacci-delta. For multi-octave instruments only the
+   first octave is used. The one-shot part and the loop (repeat) part come
+   from the file, as do the sample rate (-> period) and the volume.
+   Returns 0 on error. */
+BOOL iff_load_sound(const char *name, Sound *snd);
 #endif
 
 /* ---- blit.h ---- */
@@ -517,25 +560,6 @@ BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call;
 #define KEY_Q      0x10
 #define KEY_A      0x20
 #define KEY_Z      0x31
-#endif
-
-/* ---- audio.h ---- */
-/* audio.h - sound effects on Paula's 4 channels (8-bit signed samples) */
-#ifndef AUDIO_H
-#define AUDIO_H
-
-/* PAL period for a sample rate: 3546895 / rate. e.g. 8000 Hz -> 443 */
-#define AUDIO_PERIOD(hz) ((UWORD)(3546895UL / (hz)))
-
-/* Play a sample once on channel ch (0-3). sample must be in chip RAM,
-   len in WORDS (bytes / 2), volume 0-64. */
-void sfx_play(UBYTE ch, const BYTE *sample, UWORD len_words,
-              UWORD period, UBYTE volume);
-/* Same, but loops until sfx_stop(). */
-void sfx_loop(UBYTE ch, const BYTE *sample, UWORD len_words,
-              UWORD period, UBYTE volume);
-void sfx_stop(UBYTE ch);
-void sfx_volume(UBYTE ch, UBYTE volume);
 #endif
 
 #endif /* A500LIB_H */
@@ -1214,6 +1238,82 @@ done:
     return ok;
 }
 
+static const BYTE iff_fib[16] = { -34, -21, -13, -8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8, 13, 21 };
+
+BOOL iff_load_sound(const char *name, Sound *snd)
+{
+    ULONG size, one = 0, rep = 0, body_len = 0, n, i, vol = 0x10000UL;
+    UBYTE *file = (UBYTE *)file_load(name, &size, MEM_ANY);
+    const UBYTE *p, *end, *body = NULL;
+    UWORD rate = 0, comp = 0;
+    BYTE *out;
+    BOOL have_vhdr = 0;
+
+    if (!file) return 0;
+    if (size < 12 || !iff_id(file, "FORM") || !iff_id(file + 8, "8SVX")) {
+        sys_free(file);
+        return 0;
+    }
+    end = file + size;
+    p = file + 12;
+    while (p + 8 <= end) {
+        ULONG len = iff_be32(p + 4);
+        const UBYTE *data = p + 8;
+        if (data + len > end) break;
+        if (iff_id(p, "VHDR") && len >= 20) {
+            one  = iff_be32(data);
+            rep  = iff_be32(data + 4);
+            rate = iff_be16(data + 12);
+            comp = data[15];
+            vol  = iff_be32(data + 16);
+            have_vhdr = 1;
+        } else if (iff_id(p, "BODY")) {
+            body = data;
+            body_len = len;
+        }
+        p = data + len + (len & 1);
+    }
+    if (!have_vhdr || !body || !rate || comp > 1) {
+        sys_free(file);
+        return 0;
+    }
+
+    n = comp ? (body_len >= 2 ? (body_len - 2) * 2 : 0) : body_len;  /* decoded samples */
+    if (one + rep > 0 && one + rep < n) n = one + rep;               /* first octave */
+    n &= ~1UL;                                                        /* Paula plays words */
+    if (n > 131070UL) n = 131070UL;
+    if (one > n) one = n;
+    if (one + rep > n) rep = n - one;
+    out = n ? (BYTE *)sys_alloc(n, MEM_CHIP) : NULL;
+    if (!out) { sys_free(file); return 0; }
+
+    if (comp) {                                  /* Fibonacci delta */
+        BYTE x = (BYTE)body[1];
+        for (i = 0; i < n; i++) {
+            UBYTE b = body[2 + (i >> 1)];
+            x = (BYTE)(x + iff_fib[(i & 1) ? (b & 15) : (b >> 4)]);
+            out[i] = x;
+        }
+    } else {
+        for (i = 0; i < n; i++) out[i] = (BYTE)body[i];
+    }
+    sys_free(file);
+
+    snd->data = out;
+    snd->len = (UWORD)(n / 2);
+    snd->loop_start = (UWORD)((one & ~1UL) / 2);
+    snd->loop_len = (UWORD)((rep & ~1UL) / 2);
+    if (snd->loop_start + snd->loop_len > snd->len) snd->loop_len = 0;
+    {
+        ULONG per = 3546895UL / rate;
+        snd->period = (UWORD)(per < 124 ? 124 : (per > 65535UL ? 65535UL : per));
+    }
+    vol >>= 10;                                  /* Fixed 16.16, 1.0 -> 64 */
+    snd->volume = (UBYTE)(vol > 64 ? 64 : vol);
+    snd->rate = rate;
+    return 1;
+}
+
 /* ---- blit.c ---- */
 void blit_wait(void)
 {
@@ -1829,6 +1929,25 @@ static void aud_wait_lines(UWORD n)
     }
 }
 
+/* start sample; after Paula has latched it, queue next/next_len (NULL = loop it) */
+static void aud_start2(UBYTE ch, const BYTE *sample, UWORD len, UWORD period,
+                       UBYTE volume, const BYTE *next, UWORD next_len)
+{
+    ch &= 3;
+    REGW(DMACON) = (UWORD)(1 << ch);
+    aud_wait_lines(2);
+    REGL(AUD_LC(ch))  = (ULONG)sample;
+    REGW(AUD_LEN(ch)) = len;
+    REGW(AUD_PER(ch)) = period;
+    REGW(AUD_VOL(ch)) = volume;
+    REGW(DMACON) = (UWORD)(DMAF_SETCLR | (1 << ch));
+    if (next) {
+        aud_wait_lines(2);
+        REGL(AUD_LC(ch))  = (ULONG)next;
+        REGW(AUD_LEN(ch)) = next_len;
+    }
+}
+
 static void aud_start(UBYTE ch, const BYTE *sample, UWORD len, UWORD period,
                   UBYTE volume, BOOL loop)
 {
@@ -1868,5 +1987,21 @@ void sfx_stop(UBYTE ch)
 }
 
 void sfx_volume(UBYTE ch, UBYTE volume) { REGW(AUD_VOL(ch & 3)) = volume; }
+
+void sound_play(UBYTE ch, const Sound *s)
+{
+    if (s && s->data && s->len)
+        aud_start2(ch, s->data, s->len, s->period, s->volume, silence, 1);
+}
+
+void sound_loop(UBYTE ch, const Sound *s)
+{
+    if (!s || !s->data || !s->len) return;
+    if (s->loop_len)
+        aud_start2(ch, s->data, s->len, s->period, s->volume,
+                   s->data + (ULONG)s->loop_start * 2, s->loop_len);
+    else
+        aud_start2(ch, s->data, s->len, s->period, s->volume, NULL, 0);
+}
 
 #endif /* A500LIB_IMPLEMENTATION */

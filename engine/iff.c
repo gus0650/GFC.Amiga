@@ -110,3 +110,79 @@ done:
     sys_free(file);
     return ok;
 }
+
+static const BYTE iff_fib[16] = { -34, -21, -13, -8, -5, -3, -2, -1, 0, 1, 2, 3, 5, 8, 13, 21 };
+
+BOOL iff_load_sound(const char *name, Sound *snd)
+{
+    ULONG size, one = 0, rep = 0, body_len = 0, n, i, vol = 0x10000UL;
+    UBYTE *file = (UBYTE *)file_load(name, &size, MEM_ANY);
+    const UBYTE *p, *end, *body = NULL;
+    UWORD rate = 0, comp = 0;
+    BYTE *out;
+    BOOL have_vhdr = 0;
+
+    if (!file) return 0;
+    if (size < 12 || !iff_id(file, "FORM") || !iff_id(file + 8, "8SVX")) {
+        sys_free(file);
+        return 0;
+    }
+    end = file + size;
+    p = file + 12;
+    while (p + 8 <= end) {
+        ULONG len = iff_be32(p + 4);
+        const UBYTE *data = p + 8;
+        if (data + len > end) break;
+        if (iff_id(p, "VHDR") && len >= 20) {
+            one  = iff_be32(data);
+            rep  = iff_be32(data + 4);
+            rate = iff_be16(data + 12);
+            comp = data[15];
+            vol  = iff_be32(data + 16);
+            have_vhdr = 1;
+        } else if (iff_id(p, "BODY")) {
+            body = data;
+            body_len = len;
+        }
+        p = data + len + (len & 1);
+    }
+    if (!have_vhdr || !body || !rate || comp > 1) {
+        sys_free(file);
+        return 0;
+    }
+
+    n = comp ? (body_len >= 2 ? (body_len - 2) * 2 : 0) : body_len;  /* decoded samples */
+    if (one + rep > 0 && one + rep < n) n = one + rep;               /* first octave */
+    n &= ~1UL;                                                        /* Paula plays words */
+    if (n > 131070UL) n = 131070UL;
+    if (one > n) one = n;
+    if (one + rep > n) rep = n - one;
+    out = n ? (BYTE *)sys_alloc(n, MEM_CHIP) : NULL;
+    if (!out) { sys_free(file); return 0; }
+
+    if (comp) {                                  /* Fibonacci delta */
+        BYTE x = (BYTE)body[1];
+        for (i = 0; i < n; i++) {
+            UBYTE b = body[2 + (i >> 1)];
+            x = (BYTE)(x + iff_fib[(i & 1) ? (b & 15) : (b >> 4)]);
+            out[i] = x;
+        }
+    } else {
+        for (i = 0; i < n; i++) out[i] = (BYTE)body[i];
+    }
+    sys_free(file);
+
+    snd->data = out;
+    snd->len = (UWORD)(n / 2);
+    snd->loop_start = (UWORD)((one & ~1UL) / 2);
+    snd->loop_len = (UWORD)((rep & ~1UL) / 2);
+    if (snd->loop_start + snd->loop_len > snd->len) snd->loop_len = 0;
+    {
+        ULONG per = 3546895UL / rate;
+        snd->period = (UWORD)(per < 124 ? 124 : (per > 65535UL ? 65535UL : per));
+    }
+    vol >>= 10;                                  /* Fixed 16.16, 1.0 -> 64 */
+    snd->volume = (UBYTE)(vol > 64 ? 64 : vol);
+    snd->rate = rate;
+    return 1;
+}

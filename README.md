@@ -30,7 +30,7 @@ project and in single-file environments such as the
 | `input` | Joysticks, mouse buttons, keyboard (raw keys, held and hit) |
 | `audio` | Sound effects on Paula's 4 channels: one-shot, looping, volume |
 | `file` | Load and save files from disk (`PROGDIR:data/`), also during the game |
-| `iff` | Load IFF ILBM pictures with palette (uncompressed or ByteRun1) |
+| `iff` | Load IFF ILBM pictures with palette, and IFF 8SVX sounds (uncompressed or Fibonacci-delta) |
 
 Games ship as a bootable **ADF** floppy and a bootable **HDF** hardfile,
 built by `make adf` / `make hdf` ([details](docs/disk-images.md)).
@@ -75,6 +75,7 @@ the Makefile.
 | [`05_sound`](examples/05_sound/main.c) | Sound effects generated in code, one per channel |
 | [`07_text`](examples/07_text/main.c) | The built-in font: character set, colours, live numbers |
 | [`08_scroll`](examples/08_scroll/main.c) | 200-column level scrolling horizontally, double buffered, player + walking bobs |
+| [`09_sounds`](examples/09_sounds/main.c) | IFF 8SVX sounds from disk: one-shot, loop part, compressed |
 | [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 
 Examples 01–05 generate their graphics and sounds in code (single file).
