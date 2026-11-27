@@ -1,5 +1,7 @@
 #include "tilemap.h"
 #include "blit.h"
+#include "file.h"
+#include "sys.h"
 
 void tilemap_init(Tilemap *tm, const Bitmap *tiles, UBYTE *map, UWORD w, UWORD h)
 {
@@ -57,4 +59,36 @@ BOOL tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
             if (tilemap_get(tm, tx, ty) >= solid_from)
                 return 1;
     return 0;
+}
+
+BOOL tilemap_load(Tilemap *tm, const Bitmap *tiles, const char *name,
+                  UWORD w, UWORD h)
+{
+    ULONG size;
+    UBYTE *f = (UBYTE *)file_load(name, &size, MEM_ANY);
+
+    if (!f) return 0;
+    if (size != (ULONG)w * h) {
+        sys_free(f);
+        return 0;
+    }
+    tilemap_init(tm, tiles, f, w, h);
+    return 1;
+}
+
+BOOL tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count)
+{
+    UWORD cols = (UWORD)(sheet->w / TILE_SIZE), rows = (UWORD)(sheet->h / TILE_SIZE), i;
+    void *mem;
+
+    if (!cols || !rows) return 0;
+    if (count == 0 || count > cols * rows) count = (UWORD)(cols * rows);
+    mem = sys_alloc(BM_BYTES(TILE_SIZE, (ULONG)count * TILE_SIZE, sheet->depth), MEM_CHIP);
+    if (!mem) return 0;
+    bm_init(strip, mem, TILE_SIZE, (UWORD)(count * TILE_SIZE), sheet->depth);
+    for (i = 0; i < count; i++)
+        blit_copy(sheet, (UWORD)((i % cols) * TILE_SIZE), (UWORD)((i / cols) * TILE_SIZE),
+                  strip, 0, (UWORD)(i * TILE_SIZE), TILE_SIZE, TILE_SIZE);
+    blit_wait();
+    return 1;
 }

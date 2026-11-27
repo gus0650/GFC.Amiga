@@ -123,6 +123,13 @@ typedef int            BOOL;
 BOOL  sys_init(void);
 void  sys_exit(void);
 
+/* Hand the machine back to AmigaOS for a moment (disk access, DOS) and
+   take it again. The display keeps running. The file functions do this
+   for you, so you rarely need these. Calls may not be nested. */
+void  sys_os_resume(void);
+void  sys_os_pause(void);
+BOOL  sys_is_taken(void);                 /* between sys_init and sys_exit */
+
 extern volatile ULONG sys_frame_count;    /* +1 every vertical blank */
 extern void (*sys_vbl_hook)(void);        /* optional, runs in the VBL interrupt */
 extern volatile UBYTE key_state[128];     /* 1 = raw key held (see input.h) */
@@ -131,12 +138,34 @@ extern volatile UBYTE key_pressed[128];   /* set on key down, cleared by key_hit
 void  sys_wait_vbl(void);                 /* wait for the next vertical blank */
 void  sys_wait_line(UWORD line);          /* wait for raster line 0..312 */
 
-/* Chip RAM at run time (alternative to static __chip arrays).
-   Freed automatically by sys_exit(). Returns NULL when out of memory. */
-void *sys_alloc_chip(ULONG bytes);
+/* Memory. Works before sys_init() too. Everything still allocated is
+   freed by sys_exit(). Returns NULL when out of memory. */
+#define MEM_ANY  0
+#define MEM_CHIP 1
+void *sys_alloc(ULONG bytes, UWORD where);   /* cleared */
+void *sys_alloc_chip(ULONG bytes);           /* = sys_alloc(bytes, MEM_CHIP) */
+void  sys_free(void *p);
 
 UWORD sys_rand(void);                     /* 16-bit xorshift */
 void  sys_srand(UWORD seed);
+#endif
+
+/* ---- file.h ---- */
+/* file.h - load files with AmigaDOS. Works before sys_init() and during
+   the game: while the machine is taken over, each call hands it back to
+   the OS for the duration of the load (the display keeps running, but
+   the game loop stops until the load is done). */
+#ifndef FILE_H
+#define FILE_H
+
+LONG  file_size(const char *name);                       /* -1 if missing */
+
+/* Load a whole file into new memory (MEM_ANY or MEM_CHIP, see sys.h).
+   size may be NULL. Returns NULL on error. Free with sys_free(). */
+void *file_load(const char *name, ULONG *size, UWORD where);
+
+/* Read up to max bytes into buf. Returns bytes read or -1. */
+LONG  file_read(const char *name, void *buf, ULONG max);
 #endif
 
 /* ---- copper.h ---- */
@@ -191,6 +220,20 @@ void   display_set_sprite_ptr(UWORD n, const UWORD *chipdata);  /* NULL = off */
    About 900 words are free. */
 UWORD *display_cop_user(void);
 
+#endif
+
+/* ---- iff.h ---- */
+/* iff.h - load IFF ILBM pictures (Deluxe Paint, Personal Paint, GrafX2,
+   tools/png2iff.py) into an interleaved chip-RAM Bitmap */
+#ifndef IFF_H
+#define IFF_H
+
+/* Loads the picture into new chip RAM (free with sys_free(bm->data)).
+   palette (may be NULL) receives up to 32 colours as 0xRGB,
+   ncolours (may be NULL) how many the file had.
+   Supports 1-5 planes, uncompressed or ByteRun1, with or without a
+   mask plane (the mask is skipped). Returns 0 on error. */
+BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours);
 #endif
 
 /* ---- blit.h ---- */
@@ -341,6 +384,17 @@ void  tilemap_draw(const Tilemap *tm, Bitmap *dst, UWORD tx, UWORD ty,
 
 /* Tile under a pixel position, and "does this rectangle touch any tile
    numbered >= solid_from?" for movement collision. */
+/* Load a map file: raw tile numbers, one byte per tile, row by row, no
+   header. The file must be exactly w*h bytes. The map memory is freed by
+   sys_exit() (or sys_free(tm->map)). Returns 0 on error. */
+BOOL  tilemap_load(Tilemap *tm, const Bitmap *tiles, const char *name,
+                   UWORD w, UWORD h);
+
+/* Turn a tile sheet (tiles side by side in rows, e.g. a 320x256 picture
+   from iff_load) into the vertical strip a Tilemap uses. count = number
+   of tiles to take, 0 = all. Allocates chip RAM for the strip. */
+BOOL  tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count);
+
 UBYTE tilemap_at_pixel(const Tilemap *tm, WORD px, WORD py);
 BOOL  tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
                          UBYTE solid_from);
@@ -441,6 +495,11 @@ void  __os_WaitBlit(__reg("a6") void *) = "\tjsr\t-228(a6)";
 void  __os_WaitTOF(__reg("a6") void *) = "\tjsr\t-270(a6)";
 void  __os_OwnBlitter(__reg("a6") void *) = "\tjsr\t-456(a6)";
 void  __os_DisownBlitter(__reg("a6") void *) = "\tjsr\t-462(a6)";
+/* dos.library */
+LONG  __os_Open(__reg("a6") void *, __reg("d1") const char *name, __reg("d2") LONG mode) = "\tjsr\t-30(a6)";
+void  __os_Close(__reg("a6") void *, __reg("d1") LONG fh) = "\tjsr\t-36(a6)";
+LONG  __os_Read(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") void *buf, __reg("d3") LONG len) = "\tjsr\t-42(a6)";
+LONG  __os_Seek(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") LONG pos, __reg("d3") LONG mode) = "\tjsr\t-66(a6)";
 #else   /* host compilers: plain prototypes, for syntax checks only */
 void  __os_Forbid(void *);
 void  __os_Permit(void *);
@@ -455,7 +514,17 @@ void  __os_WaitBlit(void *);
 void  __os_WaitTOF(void *);
 void  __os_OwnBlitter(void *);
 void  __os_DisownBlitter(void *);
+LONG  __os_Open(void *, const char *, LONG);
+void  __os_Close(void *, LONG);
+LONG  __os_Read(void *, LONG, void *, LONG);
+LONG  __os_Seek(void *, LONG, LONG, LONG);
 #endif
+
+#define MODE_OLDFILE       1005
+#define OFFSET_BEGINNING   (-1)
+#define OFFSET_END         1
+
+void *sys_dosbase(void);       /* opens dos.library on first use */
 
 #endif
 
@@ -466,13 +535,17 @@ volatile UBYTE key_state[128];
 volatile UBYTE key_pressed[128];
 
 static void *gfxbase;
+static void *dosbase;
 static void *oldview;
 static UWORD olddma, oldadk;
 static OsInterrupt vbl_int, kbd_int;
+static BOOL taken, resumed;
 
-#define SYS_MAX_ALLOCS 32
+#define SYS_MAX_ALLOCS 64
 static void *allocs[SYS_MAX_ALLOCS];
 static ULONG alloc_size[SYS_MAX_ALLOCS];
+
+#define DMAF_DISK 0x0010
 
 /* exec interrupt servers: vbcc __amigainterrupt saves registers and
    returns with the Z flag set from d0 (0 = let other servers run). */
@@ -544,7 +617,49 @@ BOOL sys_init(void)
     sys_wait_line(303);
     REGW(DMACON) = 0x7fff & ~DMAF_MASTER;  /* all channels off, master stays */
     REGW(DMACON) = DMAF_SETCLR | DMAF_MASTER;
+    taken = 1;
+    resumed = 0;
     return 1;
+}
+
+BOOL sys_is_taken(void) { return taken && !resumed; }
+
+void sys_os_resume(void)
+{
+    void *sysbase = OS_SYSBASE;
+    if (!taken || resumed)
+        return;
+    resumed = 1;
+    (void)REGW(DMACONR);
+    while (REGW(DMACONR) & DMAF_BBUSY)    /* let our last blit finish */
+        ;
+    REGW(DMACON) = (UWORD)(DMAF_SETCLR | (olddma & DMAF_DISK));
+    __os_RemIntServer(sysbase, INTB_PORTS, &kbd_int);  /* OS keyboard + CIA-A timers */
+    __os_DisownBlitter(gfxbase);          /* trackdisk decodes with the blitter */
+    __os_Permit(sysbase);
+}
+
+void sys_os_pause(void)
+{
+    void *sysbase = OS_SYSBASE;
+    UWORD i;
+    if (!taken || !resumed)
+        return;
+    __os_Forbid(sysbase);
+    __os_OwnBlitter(gfxbase);
+    __os_WaitBlit(gfxbase);
+    REGW(DMACON) = DMAF_DISK;
+    for (i = 0; i < 128; i++)             /* keys may have changed meanwhile */
+        key_state[i] = key_pressed[i] = 0;
+    __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);
+    resumed = 0;
+}
+
+void *sys_dosbase(void)
+{
+    if (!dosbase)
+        dosbase = __os_OpenLibrary(OS_SYSBASE, "dos.library", 0);
+    return dosbase;
 }
 
 void sys_exit(void)
@@ -552,8 +667,11 @@ void sys_exit(void)
     void *sysbase = OS_SYSBASE;
     UWORD i;
 
-    if (!gfxbase)
-        return;
+    if (resumed)
+        sys_os_pause();
+    if (!taken)
+        goto free_mem;
+    taken = 0;
     sys_wait_line(303);
     REGW(DMACON) = 0x7fff;
     REGW(ADKCON) = 0x7fff;
@@ -574,6 +692,11 @@ void sys_exit(void)
     __os_CloseLibrary(sysbase, gfxbase);
     gfxbase = NULL;
 
+free_mem:
+    if (dosbase) {
+        __os_CloseLibrary(sysbase, dosbase);
+        dosbase = NULL;
+    }
     for (i = 0; i < SYS_MAX_ALLOCS; i++) {
         if (allocs[i]) {
             __os_FreeMem(sysbase, allocs[i], alloc_size[i]);
@@ -582,17 +705,34 @@ void sys_exit(void)
     }
 }
 
-void *sys_alloc_chip(ULONG bytes)
+void *sys_alloc(ULONG bytes, UWORD where)
 {
     UWORD i;
     for (i = 0; i < SYS_MAX_ALLOCS; i++) {
         if (!allocs[i]) {
-            void *p = __os_AllocMem(OS_SYSBASE, bytes, MEMF_CHIP | MEMF_CLEAR);
+            void *p = __os_AllocMem(OS_SYSBASE, bytes,
+                                    (where == MEM_CHIP ? MEMF_CHIP : MEMF_ANY) | MEMF_CLEAR);
             if (p) { allocs[i] = p; alloc_size[i] = bytes; }
             return p;
         }
     }
     return NULL;
+}
+
+void *sys_alloc_chip(ULONG bytes) { return sys_alloc(bytes, MEM_CHIP); }
+
+void sys_free(void *p)
+{
+    UWORD i;
+    if (!p)
+        return;
+    for (i = 0; i < SYS_MAX_ALLOCS; i++) {
+        if (allocs[i] == p) {
+            __os_FreeMem(OS_SYSBASE, p, alloc_size[i]);
+            allocs[i] = NULL;
+            return;
+        }
+    }
 }
 
 void sys_wait_vbl(void)
@@ -618,6 +758,81 @@ UWORD sys_rand(void)
     rnd ^= (UWORD)(rnd >> 9);
     rnd ^= (UWORD)(rnd << 8);
     return rnd;
+}
+
+/* ---- file.c ---- */
+/* run DOS with the OS awake; returns whether we have to pause again */
+static BOOL file_os_begin(void)
+{
+    if (!sys_is_taken())
+        return 0;
+    sys_os_resume();
+    return 1;
+}
+
+static void file_os_end(BOOL was_taken)
+{
+    if (was_taken)
+        sys_os_pause();
+}
+
+static LONG file_open(const char *name, LONG *size)
+{
+    void *dos = sys_dosbase();
+    LONG fh;
+    if (!dos)
+        return 0;
+    fh = __os_Open(dos, name, MODE_OLDFILE);
+    if (fh && size) {
+        __os_Seek(dos, fh, 0, OFFSET_END);
+        *size = __os_Seek(dos, fh, 0, OFFSET_BEGINNING);  /* returns old position */
+    }
+    return fh;
+}
+
+LONG file_size(const char *name)
+{
+    BOOL was = file_os_begin();
+    LONG size = -1, fh = file_open(name, &size);
+    if (fh)
+        __os_Close(sys_dosbase(), fh);
+    else
+        size = -1;
+    file_os_end(was);
+    return size;
+}
+
+void *file_load(const char *name, ULONG *size, UWORD where)
+{
+    BOOL was = file_os_begin();
+    LONG len = 0, fh = file_open(name, &len);
+    void *buf = NULL;
+
+    if (fh) {
+        if (len > 0)
+            buf = sys_alloc((ULONG)len, where);
+        if (buf && __os_Read(sys_dosbase(), fh, buf, len) != len) {
+            sys_free(buf);
+            buf = NULL;
+        }
+        __os_Close(sys_dosbase(), fh);
+    }
+    file_os_end(was);
+    if (buf && size)
+        *size = (ULONG)len;
+    return buf;
+}
+
+LONG file_read(const char *name, void *buf, ULONG max)
+{
+    BOOL was = file_os_begin();
+    LONG got = -1, fh = file_open(name, NULL);
+    if (fh) {
+        got = __os_Read(sys_dosbase(), fh, buf, (LONG)max);
+        __os_Close(sys_dosbase(), fh);
+    }
+    file_os_end(was);
+    return got;
 }
 
 /* ---- copper.c ---- */
@@ -784,6 +999,116 @@ void display_set_sprite_ptr(UWORD n, const UWORD *chipdata)
 }
 
 UWORD *display_cop_user(void) { return cop_user; }
+
+/* ---- iff.c ---- */
+static ULONG iff_be32(const UBYTE *p)
+{
+    return ((ULONG)p[0] << 24) | ((ULONG)p[1] << 16) | ((ULONG)p[2] << 8) | p[3];
+}
+
+static UWORD iff_be16(const UBYTE *p) { return (UWORD)((p[0] << 8) | p[1]); }
+
+static BOOL iff_id(const UBYTE *p, const char *id)
+{
+    return p[0] == (UBYTE)id[0] && p[1] == (UBYTE)id[1] &&
+           p[2] == (UBYTE)id[2] && p[3] == (UBYTE)id[3];
+}
+
+/* ByteRun1: unpack exactly n bytes; returns new source pointer or NULL */
+static const UBYTE *iff_unpack(const UBYTE *src, const UBYTE *end, UBYTE *dst, UWORD n)
+{
+    while (n) {
+        BYTE c;
+        UWORD k;
+        if (src >= end) return NULL;
+        c = (BYTE)*src++;
+        if (c >= 0) {                     /* copy c+1 bytes */
+            k = (UWORD)(c + 1);
+            if (k > n || src + k > end) return NULL;
+            n = (UWORD)(n - k);
+            while (k--) *dst++ = *src++;
+        } else if (c != -128) {           /* repeat next byte -c+1 times */
+            k = (UWORD)(1 - c);
+            if (k > n || src >= end) return NULL;
+            n = (UWORD)(n - k);
+            while (k--) *dst++ = *src;
+            src++;
+        }
+    }
+    return src;
+}
+
+BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
+{
+    ULONG size;
+    UBYTE *file = (UBYTE *)file_load(name, &size, MEM_ANY);
+    const UBYTE *p, *end, *body = NULL;
+    ULONG body_len = 0;
+    UWORD w = 0, h = 0, depth = 0, masking = 0, compression = 0, y, pl;
+    BOOL ok = 0;
+
+    if (ncolours) *ncolours = 0;
+    if (!file) return 0;
+    if (size < 12 || !iff_id(file, "FORM") || !iff_id(file + 8, "ILBM"))
+        goto done;
+
+    end = file + size;
+    p = file + 12;
+    while (p + 8 <= end) {
+        ULONG len = iff_be32(p + 4);
+        const UBYTE *data = p + 8;
+        if (data + len > end) break;
+        if (iff_id(p, "BMHD") && len >= 20) {
+            w = iff_be16(data);
+            h = iff_be16(data + 2);
+            depth = data[8];
+            masking = data[9];
+            compression = data[10];
+        } else if (iff_id(p, "CMAP")) {
+            UWORD i, n = (UWORD)(len / 3);
+            if (n > 32) n = 32;
+            for (i = 0; i < n && palette; i++) {
+                const UBYTE *c = data + i * 3;
+                palette[i] = (UWORD)(((c[0] >> 4) << 8) | ((c[1] >> 4) << 4) | (c[2] >> 4));
+            }
+            if (ncolours) *ncolours = n;
+        } else if (iff_id(p, "BODY")) {
+            body = data;
+            body_len = len;
+        }
+        p = data + len + (len & 1);
+    }
+
+    if (!body || !w || !h || depth < 1 || depth > 5 || compression > 1)
+        goto done;
+
+    {
+        ULONG bytes = BM_BYTES(w, h, depth);
+        void *mem = sys_alloc(bytes, MEM_CHIP);
+        const UBYTE *src = body, *bend = body + body_len;
+        UBYTE skip[128];
+        if (!mem) goto done;
+        bm_init(bm, mem, w, h, depth);
+        for (y = 0; y < h && src; y++) {
+            for (pl = 0; pl < depth + (masking == 1 ? 1 : 0) && src; pl++) {
+                UBYTE *dst = (pl < depth) ? bm_row(bm, y, pl) : skip;
+                if (pl >= depth && bm->bpr > sizeof(skip)) { src = NULL; break; }
+                if (compression) {
+                    src = iff_unpack(src, bend, dst, bm->bpr);
+                } else {
+                    UWORD k;
+                    if (src + bm->bpr > bend) { src = NULL; break; }
+                    for (k = 0; k < bm->bpr; k++) *dst++ = *src++;
+                }
+            }
+        }
+        if (src) ok = 1;
+        else sys_free(mem);
+    }
+done:
+    sys_free(file);
+    return ok;
+}
 
 /* ---- blit.c ---- */
 void blit_wait(void)
@@ -1114,6 +1439,38 @@ BOOL tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
             if (tilemap_get(tm, tx, ty) >= solid_from)
                 return 1;
     return 0;
+}
+
+BOOL tilemap_load(Tilemap *tm, const Bitmap *tiles, const char *name,
+                  UWORD w, UWORD h)
+{
+    ULONG size;
+    UBYTE *f = (UBYTE *)file_load(name, &size, MEM_ANY);
+
+    if (!f) return 0;
+    if (size != (ULONG)w * h) {
+        sys_free(f);
+        return 0;
+    }
+    tilemap_init(tm, tiles, f, w, h);
+    return 1;
+}
+
+BOOL tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count)
+{
+    UWORD cols = (UWORD)(sheet->w / TILE_SIZE), rows = (UWORD)(sheet->h / TILE_SIZE), i;
+    void *mem;
+
+    if (!cols || !rows) return 0;
+    if (count == 0 || count > cols * rows) count = (UWORD)(cols * rows);
+    mem = sys_alloc(BM_BYTES(TILE_SIZE, (ULONG)count * TILE_SIZE, sheet->depth), MEM_CHIP);
+    if (!mem) return 0;
+    bm_init(strip, mem, TILE_SIZE, (UWORD)(count * TILE_SIZE), sheet->depth);
+    for (i = 0; i < count; i++)
+        blit_copy(sheet, (UWORD)((i % cols) * TILE_SIZE), (UWORD)((i / cols) * TILE_SIZE),
+                  strip, 0, (UWORD)(i * TILE_SIZE), TILE_SIZE, TILE_SIZE);
+    blit_wait();
+    return 1;
 }
 
 /* ---- input.c ---- */

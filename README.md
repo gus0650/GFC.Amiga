@@ -9,10 +9,10 @@ It ships as **one header file**, `a500lib.h`, so it works in a normal vbcc
 project and in single-file environments such as the
 [Retro Game Coders online IDE](docs/retrocoding-ide.md).
 
-> **Status: 0.1.1.** Builds with vbcc 0.9i (`+kick13`, 68000). All
-> examples run in FS-UAE as a stock A500 (68000, OCS, 512 KB chip + 512 KB slow
-> RAM) on Kickstart 1.3 and 1.2, and quit cleanly back to AmigaDOS. Not yet
-> tried on WinUAE, a real A500 or AROS.
+> **Status: 0.1.1.** Builds with vbcc 0.9i (`+kick13`, 68000). Tested
+> against the **AROS** ROM only (the ROM the Retro Game Coders IDE uses),
+> in FS-UAE as an A500 (68000, OCS, 512 KB chip + 512 KB slow RAM). See
+> [testing](docs/testing.md).
 
 ## Features
 
@@ -76,6 +76,7 @@ file. `make EX=03_tilemap run` builds one and starts it in WinUAE.
 - [API reference](docs/api.md)
 - [Hardware notes and limits](docs/hardware-notes.md)
 - [Using it in the Retro Game Coders IDE](docs/retrocoding-ide.md)
+- [Testing](docs/testing.md)
 - [Changing the library](docs/developing.md)
 
 ## Layout
@@ -89,4 +90,5 @@ uae/a500.uae     WinUAE config (no ROM inside)
 dh0/             emulated hard drive: build output + s/startup-sequence
 ```
 
-Kickstart ROMs are never part of this repository. `.gitignore` blocks them.
+Programs are tested on the free AROS ROM. Kickstart ROMs are never part of
+this repository; `.gitignore` blocks them.

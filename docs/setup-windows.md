@@ -35,14 +35,17 @@ winget install ezwinports.make
 
 ## 3. WinUAE
 
-Install WinUAE and note the path to `winuae64.exe`. You need your own
-Kickstart 1.3 ROM file (from Amiga Forever or dumped from your Amiga).
-Keep it outside the repository.
+Install WinUAE and note the path to `winuae64.exe`. No Kickstart ROM is
+needed: `make run` uses WinUAE's built-in AROS ROM, the same free ROM
+the Retro Game Coders IDE runs, and the one the library is tested on.
 
-Set these environment variables too, so `make run` finds them:
+Set this environment variable so `make run` finds WinUAE:
 
 - `WINUAE` = `C:\Program Files\WinUAE\winuae64.exe`
-- `KICKSTART` = `C:\Amiga\roms\kick13.rom`
+
+Note: with the built-in AROS ROM on a 68000 machine without fast RAM,
+WinUAE adds some extra RAM for AROS by itself, so free memory is a
+little higher than on a stock A500.
 
 ## 4. Build and run
 
@@ -52,7 +55,7 @@ make run
 ```
 
 `make run` starts WinUAE with `uae/a500.uae` (A500, 68000, OCS, 512 KB
-chip + 512 KB slow RAM) and mounts `dh0/` as the boot drive. The
+chip + 512 KB slow RAM) and the AROS ROM, and mounts `dh0/` as the boot drive. The
 `s/startup-sequence` there starts `game`.
 
 ## 5. VS Code (optional)
@@ -66,7 +69,7 @@ keywords from other compilers.
 
 - **`vc: config file not found`** – `VBCC` isn't set, or `config\kick13`
   is missing.
-- **WinUAE shows the Kickstart hand** – no bootable drive. Check that
+- **WinUAE doesn't boot into the program** – no bootable drive. Check that
   `dh0\s\startup-sequence` exists and the `filesystem2` path in the
   Makefile is right.
 - **Crash on exit** – every program must call `sys_exit()` before

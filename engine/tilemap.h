@@ -27,6 +27,17 @@ void  tilemap_draw(const Tilemap *tm, Bitmap *dst, UWORD tx, UWORD ty,
 
 /* Tile under a pixel position, and "does this rectangle touch any tile
    numbered >= solid_from?" for movement collision. */
+/* Load a map file: raw tile numbers, one byte per tile, row by row, no
+   header. The file must be exactly w*h bytes. The map memory is freed by
+   sys_exit() (or sys_free(tm->map)). Returns 0 on error. */
+BOOL  tilemap_load(Tilemap *tm, const Bitmap *tiles, const char *name,
+                   UWORD w, UWORD h);
+
+/* Turn a tile sheet (tiles side by side in rows, e.g. a 320x256 picture
+   from iff_load) into the vertical strip a Tilemap uses. count = number
+   of tiles to take, 0 = all. Allocates chip RAM for the strip. */
+BOOL  tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count);
+
 UBYTE tilemap_at_pixel(const Tilemap *tm, WORD px, WORD py);
 BOOL  tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
                          UBYTE solid_from);

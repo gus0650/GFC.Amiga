@@ -1,6 +1,6 @@
 ; WinUAE config: stock Amiga 500 (68000, OCS, 512K chip + 512K slow, PAL).
-; The Kickstart ROM and the dh0 folder are passed on the command line
-; (see Makefile / .vscode/tasks.json) so no ROM path lives in the repo.
+; ROM: WinUAE's built-in AROS (kickstart_rom_file=:AROS), passed on the
+; command line together with the dh0 folder (see Makefile).
 config_description=a500lib - Amiga 500
 use_gui=no
 cpu_type=68000

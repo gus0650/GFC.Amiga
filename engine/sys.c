@@ -7,13 +7,17 @@ volatile UBYTE key_state[128];
 volatile UBYTE key_pressed[128];
 
 static void *gfxbase;
+static void *dosbase;
 static void *oldview;
 static UWORD olddma, oldadk;
 static OsInterrupt vbl_int, kbd_int;
+static BOOL taken, resumed;
 
-#define SYS_MAX_ALLOCS 32
+#define SYS_MAX_ALLOCS 64
 static void *allocs[SYS_MAX_ALLOCS];
 static ULONG alloc_size[SYS_MAX_ALLOCS];
+
+#define DMAF_DISK 0x0010
 
 /* exec interrupt servers: vbcc __amigainterrupt saves registers and
    returns with the Z flag set from d0 (0 = let other servers run). */
@@ -85,7 +89,49 @@ BOOL sys_init(void)
     sys_wait_line(303);
     REGW(DMACON) = 0x7fff & ~DMAF_MASTER;  /* all channels off, master stays */
     REGW(DMACON) = DMAF_SETCLR | DMAF_MASTER;
+    taken = 1;
+    resumed = 0;
     return 1;
+}
+
+BOOL sys_is_taken(void) { return taken && !resumed; }
+
+void sys_os_resume(void)
+{
+    void *sysbase = OS_SYSBASE;
+    if (!taken || resumed)
+        return;
+    resumed = 1;
+    (void)REGW(DMACONR);
+    while (REGW(DMACONR) & DMAF_BBUSY)    /* let our last blit finish */
+        ;
+    REGW(DMACON) = (UWORD)(DMAF_SETCLR | (olddma & DMAF_DISK));
+    __os_RemIntServer(sysbase, INTB_PORTS, &kbd_int);  /* OS keyboard + CIA-A timers */
+    __os_DisownBlitter(gfxbase);          /* trackdisk decodes with the blitter */
+    __os_Permit(sysbase);
+}
+
+void sys_os_pause(void)
+{
+    void *sysbase = OS_SYSBASE;
+    UWORD i;
+    if (!taken || !resumed)
+        return;
+    __os_Forbid(sysbase);
+    __os_OwnBlitter(gfxbase);
+    __os_WaitBlit(gfxbase);
+    REGW(DMACON) = DMAF_DISK;
+    for (i = 0; i < 128; i++)             /* keys may have changed meanwhile */
+        key_state[i] = key_pressed[i] = 0;
+    __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);
+    resumed = 0;
+}
+
+void *sys_dosbase(void)
+{
+    if (!dosbase)
+        dosbase = __os_OpenLibrary(OS_SYSBASE, "dos.library", 0);
+    return dosbase;
 }
 
 void sys_exit(void)
@@ -93,8 +139,11 @@ void sys_exit(void)
     void *sysbase = OS_SYSBASE;
     UWORD i;
 
-    if (!gfxbase)
-        return;
+    if (resumed)
+        sys_os_pause();
+    if (!taken)
+        goto free_mem;
+    taken = 0;
     sys_wait_line(303);
     REGW(DMACON) = 0x7fff;
     REGW(ADKCON) = 0x7fff;
@@ -115,6 +164,11 @@ void sys_exit(void)
     __os_CloseLibrary(sysbase, gfxbase);
     gfxbase = NULL;
 
+free_mem:
+    if (dosbase) {
+        __os_CloseLibrary(sysbase, dosbase);
+        dosbase = NULL;
+    }
     for (i = 0; i < SYS_MAX_ALLOCS; i++) {
         if (allocs[i]) {
             __os_FreeMem(sysbase, allocs[i], alloc_size[i]);
@@ -123,17 +177,34 @@ void sys_exit(void)
     }
 }
 
-void *sys_alloc_chip(ULONG bytes)
+void *sys_alloc(ULONG bytes, UWORD where)
 {
     UWORD i;
     for (i = 0; i < SYS_MAX_ALLOCS; i++) {
         if (!allocs[i]) {
-            void *p = __os_AllocMem(OS_SYSBASE, bytes, MEMF_CHIP | MEMF_CLEAR);
+            void *p = __os_AllocMem(OS_SYSBASE, bytes,
+                                    (where == MEM_CHIP ? MEMF_CHIP : MEMF_ANY) | MEMF_CLEAR);
             if (p) { allocs[i] = p; alloc_size[i] = bytes; }
             return p;
         }
     }
     return NULL;
+}
+
+void *sys_alloc_chip(ULONG bytes) { return sys_alloc(bytes, MEM_CHIP); }
+
+void sys_free(void *p)
+{
+    UWORD i;
+    if (!p)
+        return;
+    for (i = 0; i < SYS_MAX_ALLOCS; i++) {
+        if (allocs[i] == p) {
+            __os_FreeMem(OS_SYSBASE, p, alloc_size[i]);
+            allocs[i] = NULL;
+            return;
+        }
+    }
 }
 
 void sys_wait_vbl(void)

@@ -37,6 +37,11 @@ void  __os_WaitBlit(__reg("a6") void *) = "\tjsr\t-228(a6)";
 void  __os_WaitTOF(__reg("a6") void *) = "\tjsr\t-270(a6)";
 void  __os_OwnBlitter(__reg("a6") void *) = "\tjsr\t-456(a6)";
 void  __os_DisownBlitter(__reg("a6") void *) = "\tjsr\t-462(a6)";
+/* dos.library */
+LONG  __os_Open(__reg("a6") void *, __reg("d1") const char *name, __reg("d2") LONG mode) = "\tjsr\t-30(a6)";
+void  __os_Close(__reg("a6") void *, __reg("d1") LONG fh) = "\tjsr\t-36(a6)";
+LONG  __os_Read(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") void *buf, __reg("d3") LONG len) = "\tjsr\t-42(a6)";
+LONG  __os_Seek(__reg("a6") void *, __reg("d1") LONG fh, __reg("d2") LONG pos, __reg("d3") LONG mode) = "\tjsr\t-66(a6)";
 #else   /* host compilers: plain prototypes, for syntax checks only */
 void  __os_Forbid(void *);
 void  __os_Permit(void *);
@@ -51,6 +56,16 @@ void  __os_WaitBlit(void *);
 void  __os_WaitTOF(void *);
 void  __os_OwnBlitter(void *);
 void  __os_DisownBlitter(void *);
+LONG  __os_Open(void *, const char *, LONG);
+void  __os_Close(void *, LONG);
+LONG  __os_Read(void *, LONG, void *, LONG);
+LONG  __os_Seek(void *, LONG, LONG, LONG);
 #endif
+
+#define MODE_OLDFILE       1005
+#define OFFSET_BEGINNING   (-1)
+#define OFFSET_END         1
+
+void *sys_dosbase(void);       /* opens dos.library on first use */
 
 #endif

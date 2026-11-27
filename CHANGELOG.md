@@ -1,12 +1,19 @@
 # Changelog
 
+## Unreleased
+- Testing is done against the AROS ROM only. `make run` uses WinUAE's
+  built-in AROS ROM, so no Kickstart file is needed.
+- Work in progress: file loading (`file_load`, `iff_load`, `tilemap_load`)
+  and memory functions `sys_alloc` / `sys_free`, `sys_os_resume` /
+  `sys_os_pause`. Not tested yet.
+
 ## 0.1.1
 - Fix: short key taps were missed. Key presses are now latched in the
   keyboard interrupt, and `key_hit()` reads the latch.
 - Fix: 04_bobs drew into the buffer still on screen (tearing).
   `display_show()` takes effect at the next vertical blank. The examples
   now call it before `sys_wait_vbl()`. The docs say so.
-- Tested in FS-UAE (A500, 68000, OCS) with Kickstart 1.3 and 1.2.
+- Tested in FS-UAE (A500, 68000, OCS) on the AROS ROM.
 
 ## 0.1.0
 - First version: system takeover, copper, interleaved bitmaps and display

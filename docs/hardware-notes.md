@@ -43,7 +43,9 @@ Things about the A500 that shape how you use the library.
 - `Forbid()` is active between `sys_init()` and `sys_exit()`: no
   multitasking, no DOS calls.
 
-## AROS ROM (Retro Game Coders IDE)
-The IDE's Amiga 500 uses the AROS ROM instead of Kickstart. The library
-talks to the hardware directly and uses only basic exec/graphics calls,
-so it should behave the same, but this hasn't been tested yet.
+## AROS ROM
+The library is tested against the AROS ROM only: the free Kickstart
+replacement that the Retro Game Coders IDE and WinUAE's built-in ROM use.
+The library talks to the hardware directly and uses only a few
+exec/graphics calls, so original Kickstart ROMs should work too, but
+they aren't part of testing.
