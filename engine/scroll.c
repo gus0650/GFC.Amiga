@@ -16,8 +16,11 @@ void scroll_init(Scroller *s, const Tilemap *tm, Bitmap **bufs, UWORD nbuf)
     s->buf[1] = s->nbuf > 1 ? bufs[1] : bufs[0];
     s->camx = 0;
     s->maxx = (UWORD)(world > SCREEN_W ? world - SCREEN_W : 0);
+    s->pf = 0;
     scroll_reset(s);
 }
+
+void scroll_use_playfield(Scroller *s, UWORD pf) { s->pf = pf; }
 
 void scroll_set(Scroller *s, WORD camx)
 {
@@ -64,7 +67,8 @@ void scroll_update(Scroller *s, UWORD b)
 
 void scroll_show(Scroller *s, UWORD b)
 {
-    display_show(s->buf[b], (UWORD)(s->camx % SCROLL_PERIOD), 0);
+    if (s->pf) display_show_pf(s->pf, s->buf[b], (UWORD)(s->camx % SCROLL_PERIOD), 0);
+    else       display_show(s->buf[b], (UWORD)(s->camx % SCROLL_PERIOD), 0);
 }
 
 WORD scroll_bm_x(const Scroller *s, WORD worldx)

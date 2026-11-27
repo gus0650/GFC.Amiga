@@ -5,13 +5,15 @@ volatile ULONG sys_frame_count;
 void (*sys_vbl_hook)(void);
 volatile UBYTE key_state[128];
 volatile UBYTE key_pressed[128];
+UWORD display_height = 256;
 
 static void *gfxbase;
 static void *dosbase;
 static void *oldview;
 static UWORD olddma, oldadk;
 static OsInterrupt vbl_int, kbd_int;
-static BOOL taken, resumed;
+static BOOL taken, resumed, ntsc;
+static UWORD vblank_line = 303;           /* a line in the lower border */
 
 #define SYS_MAX_ALLOCS 64
 static void *allocs[SYS_MAX_ALLOCS];
@@ -70,6 +72,12 @@ BOOL sys_init(void)
         return 0;
 
     oldview = *(void **)((UBYTE *)gfxbase + 34);     /* GfxBase->ActiView */
+    {
+        UWORD dflags = *(UWORD *)((UBYTE *)gfxbase + 206);   /* GfxBase->DisplayFlags */
+        ntsc = (dflags & 1) && !(dflags & 4);                /* NTSC = 1, PAL = 4 */
+        display_height = ntsc ? 200 : 256;
+        vblank_line = ntsc ? 250 : 303;
+    }
     __os_LoadView(gfxbase, NULL);
     __os_WaitTOF(gfxbase);
     __os_WaitTOF(gfxbase);
@@ -86,7 +94,7 @@ BOOL sys_init(void)
     __os_Forbid(sysbase);
     olddma = REGW(DMACONR);
     oldadk = REGW(0x010);                /* ADKCONR */
-    sys_wait_line(303);
+    sys_wait_line(vblank_line);
     REGW(DMACON) = 0x7fff & ~DMAF_MASTER;  /* all channels off, master stays */
     REGW(DMACON) = DMAF_SETCLR | DMAF_MASTER;
     taken = 1;
@@ -95,6 +103,12 @@ BOOL sys_init(void)
 }
 
 BOOL sys_is_taken(void) { return taken && !resumed; }
+
+BOOL sys_is_ntsc(void) { return ntsc; }
+
+BOOL sys_is_pal(void) { return !ntsc; }
+
+UWORD sys_frame_rate(void) { return (UWORD)(ntsc ? 60 : 50); }
 
 void sys_os_resume(void)
 {
@@ -144,7 +158,7 @@ void sys_exit(void)
     if (!taken)
         goto free_mem;
     taken = 0;
-    sys_wait_line(303);
+    sys_wait_line(vblank_line);
     REGW(DMACON) = 0x7fff;
     REGW(ADKCON) = 0x7fff;
     REGW(DMACON) = (UWORD)(DMAF_SETCLR | olddma);

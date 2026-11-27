@@ -15,6 +15,13 @@ void  sys_os_resume(void);
 void  sys_os_pause(void);
 BOOL  sys_is_taken(void);                 /* between sys_init and sys_exit */
 
+/* PAL or NTSC machine, from graphics.library (valid after sys_init):
+     if (sys_is_pal()) ...       SCREEN_H: 256 on PAL, 200 on NTSC
+     sys_frame_rate()            50 on PAL, 60 on NTSC (frames per second) */
+BOOL  sys_is_pal(void);
+BOOL  sys_is_ntsc(void);
+UWORD sys_frame_rate(void);
+
 extern volatile ULONG sys_frame_count;    /* +1 every vertical blank */
 extern void (*sys_vbl_hook)(void);        /* optional, runs in the VBL interrupt */
 extern volatile UBYTE key_state[128];     /* 1 = raw key held (see input.h) */

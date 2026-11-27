@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- PAL/NTSC detected at start: `sys_is_pal`, `sys_is_ntsc`, `sys_frame_rate`;
+  `SCREEN_H` is 256 or 200. The display window is never taller than the
+  bitmap.
+- Dual playfield: `display_init_dual`, `display_show_pf`, per-playfield
+  depths 1+1 to 3+3, `scroll_use_playfield`. Example `10_dualpf`.
+- 6 planes: EHB (default) and HAM; `iff_load` reads 6-plane pictures and
+  the CAMG chunk (`bm->flags`). Example `11_modes`.
 - `iff_load_palette`: load only the palette (CMAP) of an IFF ILBM, also
   from palette files without picture data.
 - Renamed from a500lib to **GFC.Amiga**. The header is now `gfc.h`, the

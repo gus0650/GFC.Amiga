@@ -93,8 +93,9 @@ typedef int            BOOL;
 /* CIA-A */
 #define CIAA_PRA (*(volatile UBYTE *)0xbfe001)
 
-/* PAL lowres display */
+/* lowres display: 320 wide; 256 lines on PAL, 200 on NTSC (set by sys_init) */
 #define SCREEN_W 320
-#define SCREEN_H 256
+extern UWORD display_height;
+#define SCREEN_H display_height
 
 #endif

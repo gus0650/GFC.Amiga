@@ -20,7 +20,7 @@ project and in single-file environments such as the
 |---|---|
 | `sys` | Takes over and restores the system, vertical-blank sync, frame counter, chip RAM allocation, random numbers |
 | `copper` | Build copper lists: `cop_move`, `cop_wait` (handles line 255+) |
-| `display` | Interleaved bitmaps, PAL 320×256 lowres up to 32 colours, palette, optional smooth horizontal scrolling, copper effects area |
+| `display` | Interleaved bitmaps, lowres 320 wide on PAL (256 lines) and NTSC (200 lines, detected), 1–5 planes, EHB and HAM (6 planes), dual playfield, smooth horizontal scrolling, copper effects area |
 | `blit` | Blitter clear and copy, masked bobs at any x, background restore |
 | `sprite` | **Virtual sprites + multiplexer**: any number of 16-px, 3-colour vsprites spread over the 8 hardware sprites |
 | `collide` | Rectangle tests, **pixel-exact vsprite collisions**, hardware collision register |
@@ -76,6 +76,8 @@ the Makefile.
 | [`07_text`](examples/07_text/main.c) | The built-in font: character set, colours, live numbers |
 | [`08_scroll`](examples/08_scroll/main.c) | 200-column level scrolling horizontally, double buffered, player + walking bobs |
 | [`09_sounds`](examples/09_sounds/main.c) | IFF 8SVX sounds from disk: one-shot, loop part, compressed |
+| [`10_dualpf`](examples/10_dualpf/main.c) | Dual playfield parallax: two 3-plane playfields, each with its own map scroller |
+| [`11_modes`](examples/11_modes/main.c) | EHB with 64 colours, then a HAM picture loaded from IFF |
 | [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 
 Examples 01–05 generate their graphics and sounds in code (single file).

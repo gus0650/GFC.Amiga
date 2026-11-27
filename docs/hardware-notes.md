@@ -10,7 +10,12 @@ Things about the A500 that shape how you use the library.
   Code and plain data can live in slow/fast RAM.
 
 ## Display
-- PAL lowres, 320×256 visible, window starts at raster line 44 ($2C).
+- Lowres, 320 wide; 256 lines on PAL, 200 on NTSC (detected at start). The
+  window starts at raster line 44 ($2C).
+- Dual playfield splits the planes: odd ones to playfield 1, even ones to
+  playfield 2, so playfield 1 has the same depth as playfield 2 or one more.
+- 6 planes (EHB, HAM) are lowres only; display DMA then takes most memory
+  cycles, so CPU and blitter are much slower.
 - Up to 5 bitplanes (32 colours). 5 planes slow the CPU and blitter down,
   because display DMA steals more memory cycles. 4 planes is a good balance.
 - `DISPLAY_HSCROLL` fetches one extra word per line. Starting the fetch

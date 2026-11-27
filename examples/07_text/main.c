@@ -66,6 +66,7 @@ int main(void)
     text_draw(&screen, 8, 176, "FRAME", 2, 0);
     text_draw(&screen, 8, 192, "LIVES 3   LEVEL 01", 7, 0);
     text_draw(&screen, 8, 232, "FIRE: +100   ESC: QUIT", 2, 0);
+    text_draw(&screen, 8, 144, sys_is_pal() ? "DISPLAY: PAL, 256 LINES, 50 HZ" : "DISPLAY: NTSC, 200 LINES, 60 HZ", 8, 0);
 
     while (!key_hit(KEY_ESC) && !mouse_left()) {
         BOOL fire = (joy_read(1) & JOY_FIRE) != 0;

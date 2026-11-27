@@ -30,7 +30,16 @@ void  sys_wait_line(UWORD line);
 extern volatile ULONG sys_frame_count;
 extern void (*sys_vbl_hook)(void);
 ```
-`sys_wait_vbl()` waits for the next vertical blank (50 Hz). A good frame loop:
+```c
+BOOL  sys_is_pal(void);
+BOOL  sys_is_ntsc(void);
+UWORD sys_frame_rate(void);     /* 50 or 60 */
+```
+PAL or NTSC, detected by `sys_init()` from graphics.library. `SCREEN_H` is
+256 on PAL and 200 on NTSC; design games so that the important part fits
+in 200 lines, or adapt to `SCREEN_H`.
+
+`sys_wait_vbl()` waits for the next vertical blank (50 Hz PAL, 60 Hz NTSC). A good frame loop:
 
 ```c
 while (running) {
@@ -107,12 +116,27 @@ void   display_init(const Bitmap *bm, UWORD flags);
 void   display_on(void);
 void   display_show(const Bitmap *bm, UWORD x, UWORD y);
 ```
-`display_init()` builds the copper list for a PAL 320×256 screen with
-`bm->depth` planes (1–5) and starts it. `display_on()` turns on bitplane,
+`display_init()` builds the copper list for a 320 × `SCREEN_H` screen (or
+the bitmap's height, if smaller) with `bm->depth` planes and starts it.
+1–5 planes: 2–32 colours. 6 planes: Extra Half-Brite (64 colours: 32 +
+half-bright copies) unless the bitmap is a HAM picture (`bm->flags`
+`BM_HAM`, set by `iff_load` from the CAMG chunk) or `DISPLAY_HAM` is given;
+`DISPLAY_EHB` forces EHB. 6 planes are lowres only and slow the CPU and
+blitter down noticeably. `display_on()` turns on bitplane,
 sprite, copper and blitter DMA. `display_show()` shows `bm` from pixel
 `(x, y)`: use it for double buffering and scrolling. It changes the copper
 list, so it takes effect at the **next** vertical blank. With double
 buffering, call it, then `sys_wait_vbl()`, then draw into the other buffer.
+
+```c
+BOOL display_init_dual(const Bitmap *pf1, const Bitmap *pf2, UWORD flags);
+void display_show_pf(UWORD pf, const Bitmap *bm, UWORD x, UWORD y);
+```
+Dual playfield: playfield 1 in front (colours 0–7), playfield 2 behind
+(colours 8–15), each with its own bitmap and scroll position. Colour 0 of
+each playfield is transparent; where both are, `COLOR00` shows. Depth
+pairs: pf1 = pf2 or pf2 + 1 (1+1, 2+1, 2+2, 3+2, 3+3); returns 0 otherwise.
+Bobs, text and tiles work on either bitmap as usual.
 
 Flag `DISPLAY_HSCROLL` enables smooth x scrolling. The bitmap must be at
 least `x + 336` pixels wide, and hardware sprite 7 is lost.
@@ -376,6 +400,8 @@ at most one per frame up to 16 pixels of movement.
   `scroll_bm_x(world x)`, `scroll_show`, `sys_wait_vbl`, swap.
 - Sprites use screen coordinates: world x − `s->camx`.
 - After loading another level call `scroll_reset`.
+- Dual playfield: `scroll_use_playfield(s, 1 or 2)`, one scroller per
+  playfield, each with its own map and bitmap (see `10_dualpf`).
 
 ---
 

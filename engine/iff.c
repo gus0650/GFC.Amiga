@@ -46,6 +46,7 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
     const UBYTE *p, *end, *body = NULL;
     ULONG body_len = 0;
     UWORD w = 0, h = 0, depth = 0, masking = 0, compression = 0, y, pl;
+    ULONG camg = 0;
     BOOL ok = 0;
 
     if (ncolours) *ncolours = 0;
@@ -73,6 +74,8 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
                 palette[i] = (UWORD)(((c[0] >> 4) << 8) | ((c[1] >> 4) << 4) | (c[2] >> 4));
             }
             if (ncolours) *ncolours = n;
+        } else if (iff_id(p, "CAMG") && len >= 4) {
+            camg = iff_be32(data);
         } else if (iff_id(p, "BODY")) {
             body = data;
             body_len = len;
@@ -80,7 +83,7 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
         p = data + len + (len & 1);
     }
 
-    if (!body || !w || !h || depth < 1 || depth > 5 || compression > 1)
+    if (!body || !w || !h || depth < 1 || depth > 6 || compression > 1)
         goto done;
 
     {
@@ -103,8 +106,10 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
                 }
             }
         }
-        if (src) ok = 1;
-        else sys_free(mem);
+        if (src) {
+            ok = 1;
+            bm->flags = (UWORD)(camg & (BM_HAM | BM_EHB));
+        } else sys_free(mem);
     }
 done:
     sys_free(file);

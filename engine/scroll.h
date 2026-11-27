@@ -25,10 +25,14 @@ typedef struct {
     WORD    lo[2], hi[2];      /* map columns held per buffer (inclusive), lo > hi = none */
     UWORD   camx;              /* world x of the left screen edge */
     UWORD   maxx;              /* largest camx */
+    UWORD   pf;                /* dual playfield: 1 or 2; 0 = single playfield */
 } Scroller;
 
 /* bufs: nbuf (1 or 2) bitmaps the game draws into and shows. */
 void  scroll_init(Scroller *s, const Tilemap *tm, Bitmap **bufs, UWORD nbuf);
+
+/* Dual playfield: scroll playfield pf (1 or 2) instead of the single one. */
+void  scroll_use_playfield(Scroller *s, UWORD pf);
 
 /* Set the camera (clamped to the map). */
 void  scroll_set(Scroller *s, WORD camx);

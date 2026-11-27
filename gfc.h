@@ -107,9 +107,10 @@ typedef int            BOOL;
 /* CIA-A */
 #define CIAA_PRA (*(volatile UBYTE *)0xbfe001)
 
-/* PAL lowres display */
+/* lowres display: 320 wide; 256 lines on PAL, 200 on NTSC (set by sys_init) */
 #define SCREEN_W 320
-#define SCREEN_H 256
+extern UWORD display_height;
+#define SCREEN_H display_height
 
 #endif
 
@@ -129,6 +130,13 @@ void  sys_exit(void);
 void  sys_os_resume(void);
 void  sys_os_pause(void);
 BOOL  sys_is_taken(void);                 /* between sys_init and sys_exit */
+
+/* PAL or NTSC machine, from graphics.library (valid after sys_init):
+     if (sys_is_pal()) ...       SCREEN_H: 256 on PAL, 200 on NTSC
+     sys_frame_rate()            50 on PAL, 60 on NTSC (frames per second) */
+BOOL  sys_is_pal(void);
+BOOL  sys_is_ntsc(void);
+UWORD sys_frame_rate(void);
 
 extern volatile ULONG sys_frame_count;    /* +1 every vertical blank */
 extern void (*sys_vbl_hook)(void);        /* optional, runs in the VBL interrupt */
@@ -204,9 +212,13 @@ void   cop_start(UWORD *list);             /* point COP1LC at list, enable coppe
    another, so one blit covers all planes. Memory must be chip RAM. */
 typedef struct {
     UBYTE *data;
-    UWORD  w, h, depth;
+    UWORD  w, h, depth;          /* depth 1-6 */
     UWORD  bpr;                  /* bytes per row of ONE plane */
+    UWORD  flags;                /* BM_HAM / BM_EHB, set by iff_load from the picture */
 } Bitmap;
+
+#define BM_HAM 0x0800
+#define BM_EHB 0x0080
 
 #define BM_BYTES(w, h, d) ((((w) + 15) >> 4) * 2UL * (h) * (d))
 
@@ -214,13 +226,28 @@ void   bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth);
 void   bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color);   /* CPU, slow */
 UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane);
 
-/* flags for display_init */
+/* flags for display_init / display_init_dual */
 #define DISPLAY_HSCROLL 1   /* enables fine x scrolling; bitmap must be at least
                                x + 336 wide; costs hardware sprite 7 */
+#define DISPLAY_HAM     2   /* 6 planes as Hold-And-Modify (4096 colours) */
+#define DISPLAY_EHB     4   /* 6 planes as Extra Half-Brite (64 colours); the
+                               default for 6 planes unless the bitmap is BM_HAM */
 
-void   display_init(const Bitmap *bm, UWORD flags);  /* build copper list, start copper */
+/* One playfield, 1-6 planes. Builds the copper list and starts it. The
+   window is 320 x SCREEN_H (256 PAL / 200 NTSC), or less when the bitmap
+   is shorter. */
+void   display_init(const Bitmap *bm, UWORD flags);
+
+/* Dual playfield: pf1 (front, colours 0-7) and pf2 (back, colours 8-15),
+   each with its own bitmap, depth and scroll position. Depths: pf1 equal
+   to pf2 or one more (1+1, 2+1, 2+2, 3+2, 3+3). Colour 0 of each
+   playfield is transparent. Returns 0 for an invalid depth pair. */
+BOOL   display_init_dual(const Bitmap *pf1, const Bitmap *pf2, UWORD flags);
+
 void   display_on(void);                             /* enable bitplane/sprite/blitter DMA */
 void   display_show(const Bitmap *bm, UWORD x, UWORD y);  /* show bm from (x,y) */
+/* Dual playfield: show bm in playfield 1 or 2 from (x,y). */
+void   display_show_pf(UWORD pf, const Bitmap *bm, UWORD x, UWORD y);
 void   pal_set(UWORD first, const UWORD *rgb4, UWORD count);
 void   display_set_sprite_ptr(UWORD n, const UWORD *chipdata);  /* NULL = off */
 
@@ -277,8 +304,10 @@ void sfx_volume(UBYTE ch, UBYTE volume);
 /* Loads the picture into new chip RAM (free with sys_free(bm->data)).
    palette (may be NULL) receives up to 32 colours as 0xRGB,
    ncolours (may be NULL) how many the file had.
-   Supports 1-5 planes, uncompressed or ByteRun1, with or without a
-   mask plane (the mask is skipped). Returns 0 on error. */
+   Supports 1-6 planes, uncompressed or ByteRun1, with or without a
+   mask plane (the mask is skipped). A HAM or EHB picture (CAMG chunk)
+   sets bm->flags, so display_init shows it in that mode.
+   Returns 0 on error. */
 BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours);
 /* Load only the palette (CMAP) of an IFF ILBM: a picture, or a palette
    file that has a CMAP but no picture data. palette gets up to 32
@@ -485,10 +514,14 @@ typedef struct {
     WORD    lo[2], hi[2];      /* map columns held per buffer (inclusive), lo > hi = none */
     UWORD   camx;              /* world x of the left screen edge */
     UWORD   maxx;              /* largest camx */
+    UWORD   pf;                /* dual playfield: 1 or 2; 0 = single playfield */
 } Scroller;
 
 /* bufs: nbuf (1 or 2) bitmaps the game draws into and shows. */
 void  scroll_init(Scroller *s, const Tilemap *tm, Bitmap **bufs, UWORD nbuf);
+
+/* Dual playfield: scroll playfield pf (1 or 2) instead of the single one. */
+void  scroll_use_playfield(Scroller *s, UWORD pf);
 
 /* Set the camera (clamped to the map). */
 void  scroll_set(Scroller *s, WORD camx);
@@ -653,13 +686,15 @@ volatile ULONG sys_frame_count;
 void (*sys_vbl_hook)(void);
 volatile UBYTE key_state[128];
 volatile UBYTE key_pressed[128];
+UWORD display_height = 256;
 
 static void *gfxbase;
 static void *dosbase;
 static void *oldview;
 static UWORD olddma, oldadk;
 static OsInterrupt vbl_int, kbd_int;
-static BOOL taken, resumed;
+static BOOL taken, resumed, ntsc;
+static UWORD vblank_line = 303;           /* a line in the lower border */
 
 #define SYS_MAX_ALLOCS 64
 static void *allocs[SYS_MAX_ALLOCS];
@@ -718,6 +753,12 @@ BOOL sys_init(void)
         return 0;
 
     oldview = *(void **)((UBYTE *)gfxbase + 34);     /* GfxBase->ActiView */
+    {
+        UWORD dflags = *(UWORD *)((UBYTE *)gfxbase + 206);   /* GfxBase->DisplayFlags */
+        ntsc = (dflags & 1) && !(dflags & 4);                /* NTSC = 1, PAL = 4 */
+        display_height = ntsc ? 200 : 256;
+        vblank_line = ntsc ? 250 : 303;
+    }
     __os_LoadView(gfxbase, NULL);
     __os_WaitTOF(gfxbase);
     __os_WaitTOF(gfxbase);
@@ -734,7 +775,7 @@ BOOL sys_init(void)
     __os_Forbid(sysbase);
     olddma = REGW(DMACONR);
     oldadk = REGW(0x010);                /* ADKCONR */
-    sys_wait_line(303);
+    sys_wait_line(vblank_line);
     REGW(DMACON) = 0x7fff & ~DMAF_MASTER;  /* all channels off, master stays */
     REGW(DMACON) = DMAF_SETCLR | DMAF_MASTER;
     taken = 1;
@@ -743,6 +784,12 @@ BOOL sys_init(void)
 }
 
 BOOL sys_is_taken(void) { return taken && !resumed; }
+
+BOOL sys_is_ntsc(void) { return ntsc; }
+
+BOOL sys_is_pal(void) { return !ntsc; }
+
+UWORD sys_frame_rate(void) { return (UWORD)(ntsc ? 60 : 50); }
 
 void sys_os_resume(void)
 {
@@ -792,7 +839,7 @@ void sys_exit(void)
     if (!taken)
         goto free_mem;
     taken = 0;
-    sys_wait_line(303);
+    sys_wait_line(vblank_line);
     REGW(DMACON) = 0x7fff;
     REGW(ADKCON) = 0x7fff;
     REGW(DMACON) = (UWORD)(DMAF_SETCLR | olddma);
@@ -1018,7 +1065,7 @@ static __chip UWORD coplist[COP_WORDS];
 static __chip UWORD null_sprite[4];
 
 static UWORD *cop_bplcon1, *cop_mod, *cop_bpl, *cop_spr, *cop_user;
-static UWORD disp_flags;
+static UWORD disp_flags, disp_dual, disp_con1;
 
 void bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth)
 {
@@ -1027,6 +1074,7 @@ void bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth)
     bm->h     = h;
     bm->depth = depth;
     bm->bpr   = (UWORD)(((w + 15) >> 4) * 2);
+    bm->flags = 0;
 }
 
 UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane)
@@ -1049,25 +1097,28 @@ void bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color)
     }
 }
 
-void display_init(const Bitmap *bm, UWORD flags)
+/* height = visible lines: SCREEN_H, or less if the bitmap is shorter */
+static void display_build(UWORD planes, UWORD bplcon0, UWORD flags, UWORD height)
 {
     UWORD i;
     disp_flags = flags;
+    disp_con1 = 0;
 
     cop_begin(coplist);
     cop_move(DIWSTRT, 0x2c81);
-    cop_move(DIWSTOP, 0x2cc1);
+    if (height > display_height) height = display_height;
+    cop_move(DIWSTOP, (UWORD)((((0x2c + height) & 0xff) << 8) | 0xc1));
     cop_move(DDFSTRT, (flags & DISPLAY_HSCROLL) ? 0x0030 : 0x0038);
     cop_move(DDFSTOP, 0x00d0);
-    cop_move(BPLCON0, (UWORD)((bm->depth << 12) | 0x0200));
+    cop_move(BPLCON0, bplcon0);
     cop_bplcon1 = cop_pos() + 1;
     cop_move(BPLCON1, 0);
-    cop_move(BPLCON2, 0x0024);           /* sprites in front of playfield */
+    cop_move(BPLCON2, 0x0024);           /* sprites in front of the playfields */
     cop_mod = cop_pos() + 1;
     cop_move(BPL1MOD, 0);
     cop_move(BPL2MOD, 0);
     cop_bpl = cop_pos();
-    for (i = 0; i < bm->depth; i++) {
+    for (i = 0; i < planes; i++) {
         cop_move((UWORD)(BPL1PTH + i * 4), 0);
         cop_move((UWORD)(BPL1PTH + i * 4 + 2), 0);
     }
@@ -1078,9 +1129,33 @@ void display_init(const Bitmap *bm, UWORD flags)
     }
     cop_user = cop_pos();
     cop_end();
+}
 
+void display_init(const Bitmap *bm, UWORD flags)
+{
+    UWORD con0 = (UWORD)((bm->depth << 12) | 0x0200);
+    if (bm->depth == 6 && !(flags & DISPLAY_EHB) &&
+        ((flags & DISPLAY_HAM) || (bm->flags & BM_HAM)))
+        con0 |= 0x0800;                  /* HAM; otherwise 6 planes = EHB */
+    disp_dual = 0;
+    display_build(bm->depth, con0, flags, bm->h);
     display_show(bm, 0, 0);
     cop_start(coplist);
+}
+
+BOOL display_init_dual(const Bitmap *pf1, const Bitmap *pf2, UWORD flags)
+{
+    UWORD planes = (UWORD)(pf1->depth + pf2->depth);
+    if (pf2->depth < 1 || pf1->depth > 3 ||
+        (pf1->depth != pf2->depth && pf1->depth != pf2->depth + 1))
+        return 0;
+    disp_dual = 1;
+    display_build(planes, (UWORD)((planes << 12) | 0x0600), flags,      /* DBLPF */
+                  pf1->h < pf2->h ? pf1->h : pf2->h);
+    display_show_pf(1, pf1, 0, 0);
+    display_show_pf(2, pf2, 0, 0);
+    cop_start(coplist);
+    return 1;
 }
 
 void display_on(void)
@@ -1089,9 +1164,10 @@ void display_on(void)
                    DMAF_SPRITE | DMAF_BLITTER;
 }
 
-void display_show(const Bitmap *bm, UWORD x, UWORD y)
+/* pf 0 = single playfield (all planes in order), 1 = odd planes, 2 = even */
+static void display_set(UWORD pf, const Bitmap *bm, UWORD x, UWORD y)
 {
-    UWORD i, fetch, delay = 0;
+    UWORD i, fetch, delay = 0, slot, step;
     LONG  word;
     ULONG p;
 
@@ -1110,12 +1186,34 @@ void display_show(const Bitmap *bm, UWORD x, UWORD y)
     }
 
     p = (ULONG)bm->data + (ULONG)y * bm->bpr * bm->depth + word * 2;
-    *cop_bplcon1 = (UWORD)(delay | (delay << 4));
-    cop_mod[0] = cop_mod[2] = (UWORD)(bm->bpr * bm->depth - fetch);
-    for (i = 0; i < bm->depth; i++, p += bm->bpr) {
-        cop_bpl[i * 4 + 1] = (UWORD)(p >> 16);
-        cop_bpl[i * 4 + 3] = (UWORD)p;
+    if (pf == 0) {
+        disp_con1 = (UWORD)(delay | (delay << 4));
+        cop_mod[0] = cop_mod[2] = (UWORD)(bm->bpr * bm->depth - fetch);
+        slot = 0; step = 1;
+    } else if (pf == 1) {
+        disp_con1 = (UWORD)((disp_con1 & 0xf0) | delay);
+        cop_mod[0] = (UWORD)(bm->bpr * bm->depth - fetch);
+        slot = 0; step = 2;
+    } else {
+        disp_con1 = (UWORD)((disp_con1 & 0x0f) | (delay << 4));
+        cop_mod[2] = (UWORD)(bm->bpr * bm->depth - fetch);
+        slot = 1; step = 2;
     }
+    *cop_bplcon1 = disp_con1;
+    for (i = 0; i < bm->depth; i++, p += bm->bpr, slot = (UWORD)(slot + step)) {
+        cop_bpl[slot * 4 + 1] = (UWORD)(p >> 16);
+        cop_bpl[slot * 4 + 3] = (UWORD)p;
+    }
+}
+
+void display_show(const Bitmap *bm, UWORD x, UWORD y)
+{
+    display_set(disp_dual ? 1 : 0, bm, x, y);
+}
+
+void display_show_pf(UWORD pf, const Bitmap *bm, UWORD x, UWORD y)
+{
+    display_set(disp_dual ? (pf == 2 ? 2 : 1) : 0, bm, x, y);
 }
 
 void pal_set(UWORD first, const UWORD *rgb4, UWORD count)
@@ -1179,6 +1277,7 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
     const UBYTE *p, *end, *body = NULL;
     ULONG body_len = 0;
     UWORD w = 0, h = 0, depth = 0, masking = 0, compression = 0, y, pl;
+    ULONG camg = 0;
     BOOL ok = 0;
 
     if (ncolours) *ncolours = 0;
@@ -1206,6 +1305,8 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
                 palette[i] = (UWORD)(((c[0] >> 4) << 8) | ((c[1] >> 4) << 4) | (c[2] >> 4));
             }
             if (ncolours) *ncolours = n;
+        } else if (iff_id(p, "CAMG") && len >= 4) {
+            camg = iff_be32(data);
         } else if (iff_id(p, "BODY")) {
             body = data;
             body_len = len;
@@ -1213,7 +1314,7 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
         p = data + len + (len & 1);
     }
 
-    if (!body || !w || !h || depth < 1 || depth > 5 || compression > 1)
+    if (!body || !w || !h || depth < 1 || depth > 6 || compression > 1)
         goto done;
 
     {
@@ -1236,8 +1337,10 @@ BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours)
                 }
             }
         }
-        if (src) ok = 1;
-        else sys_free(mem);
+        if (src) {
+            ok = 1;
+            bm->flags = (UWORD)(camg & (BM_HAM | BM_EHB));
+        } else sys_free(mem);
     }
 done:
     sys_free(file);
@@ -1733,8 +1836,11 @@ void scroll_init(Scroller *s, const Tilemap *tm, Bitmap **bufs, UWORD nbuf)
     s->buf[1] = s->nbuf > 1 ? bufs[1] : bufs[0];
     s->camx = 0;
     s->maxx = (UWORD)(world > SCREEN_W ? world - SCREEN_W : 0);
+    s->pf = 0;
     scroll_reset(s);
 }
+
+void scroll_use_playfield(Scroller *s, UWORD pf) { s->pf = pf; }
 
 void scroll_set(Scroller *s, WORD camx)
 {
@@ -1781,7 +1887,8 @@ void scroll_update(Scroller *s, UWORD b)
 
 void scroll_show(Scroller *s, UWORD b)
 {
-    display_show(s->buf[b], (UWORD)(s->camx % SCROLL_PERIOD), 0);
+    if (s->pf) display_show_pf(s->pf, s->buf[b], (UWORD)(s->camx % SCROLL_PERIOD), 0);
+    else       display_show(s->buf[b], (UWORD)(s->camx % SCROLL_PERIOD), 0);
 }
 
 WORD scroll_bm_x(const Scroller *s, WORD worldx)
