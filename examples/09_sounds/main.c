@@ -5,8 +5,8 @@
    the decoded samples.
    Fire: laser (ch 0)   Down: boom (ch 1)   Hold right: engine loop (ch 2)
    ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 static const UWORD palette[4] = { 0x000, 0xfff, 0x888, 0xfc4 };
 static const char *names[3] = { "LASER", "ENGINE", "BOOM" };

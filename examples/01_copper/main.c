@@ -1,7 +1,7 @@
 /* 01_copper - copper rainbow. Joystick up/down: speed, fire: freeze.
    ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 #define BANDS 120                    /* one colour change every 2 lines */
 

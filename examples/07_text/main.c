@@ -1,8 +1,8 @@
 /* 07_text - text with the built-in 8x8 font: the whole character set,
    colours, opaque and transparent text, and a score that counts up.
    Fire: +100 points.  ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 static const UWORD palette[16] = {
     0x000, 0xfff, 0x888, 0x444, 0xf00, 0xf80, 0xff0, 0x0f0,
@@ -28,7 +28,7 @@ int main(void)
 
     /* title bar: opaque text on colour 13 */
     text_draw(&screen, 0, 0, "                                        ", 1, 13);
-    text_draw(&screen, 8, 0, "A500LIB TEXT DEMO", 15, 13);
+    text_draw(&screen, 8, 0, "GFC.AMIGA TEXT DEMO", 15, 13);
 
     /* the whole character set, 32 per line */
     text_draw(&screen, 8, 16, "CHARACTER SET:", 2, 0);

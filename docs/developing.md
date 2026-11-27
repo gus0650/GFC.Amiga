@@ -1,13 +1,13 @@
 # Changing the library
 
 The library is developed as separate modules in `engine/` (one `.h` and
-`.c` per module). `a500lib.h` is generated from them:
+`.c` per module). `gfc.h` is generated from them:
 
 ```
 make header        # or: python tools/amalgamate.py
 ```
 
-Commit the regenerated `a500lib.h` with your change, so people without
+Commit the regenerated `gfc.h` with your change, so people without
 Python can use it.
 
 Rules that keep the single header working:

@@ -1,8 +1,8 @@
 /* 02_vsprites - 24 balls + a player ship on 8 hardware sprites using the
    multiplexer. Touch a ball: pixel-exact collision, flash and a beep.
    Joystick: move. ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 #define LANES     4
 #define PER_LANE  6

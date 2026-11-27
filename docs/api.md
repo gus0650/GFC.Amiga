@@ -1,6 +1,6 @@
 # API reference
 
-All functions come from `a500lib.h`. Types: `UBYTE`/`BYTE` (8 bit),
+All functions come from `gfc.h`. Types: `UBYTE`/`BYTE` (8 bit),
 `UWORD`/`WORD` (16), `ULONG`/`LONG` (32), `BOOL`. Colours are 12-bit
 `0xRGB` values.
 

@@ -1,11 +1,11 @@
-# a500lib
+# GFC.Amiga
 
 A small C game library for the **Amiga 500** (68000, OCS, 512 KB chip RAM),
 built with **vbcc**. It drives the hardware directly — copper, blitter,
 sprites, Paula — and uses the OS only to take over the machine and give it
 back cleanly.
 
-It ships as **one header file**, `a500lib.h`, so it works in a normal vbcc
+It ships as **one header file**, `gfc.h`, so it works in a normal vbcc
 project and in single-file environments such as the
 [Retro Game Coders online IDE](docs/retrocoding-ide.md).
 
@@ -38,8 +38,8 @@ built by `make adf` / `make hdf` ([details](docs/disk-images.md)).
 ## Quick start
 
 ```c
-#define A500LIB_IMPLEMENTATION      /* in exactly one .c file */
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION      /* in exactly one .c file */
+#include "gfc.h"
 
 int main(void)
 {
@@ -95,10 +95,10 @@ HDF: `make adf EX=06_files GAME=Files`. `make EX=03_tilemap run` builds one and 
 ## Layout
 
 ```
-a500lib.h        the library (generated - edit engine/ instead)
+gfc.h        the library (generated - edit engine/ instead)
 engine/          library sources, one module per file
 examples/        example programs
-tools/           amalgamate.py builds a500lib.h
+tools/           amalgamate.py builds gfc.h
 uae/a500.uae     WinUAE config (no ROM inside)
 dh0/             emulated hard drive: build output + s/startup-sequence
 dist/            built ADF / HDF images

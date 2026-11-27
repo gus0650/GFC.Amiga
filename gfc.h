@@ -1,15 +1,15 @@
-/* a500lib.h 0.1.1 - single-header Amiga 500 (OCS) game library for vbcc
+/* gfc.h 0.1.1 - GFC.Amiga: single-header Amiga 500 (OCS) game library for vbcc
  *
  * GENERATED from engine/ by tools/amalgamate.py - edit the files in engine/.
  *
  * In exactly ONE .c file:
- *     #define A500LIB_IMPLEMENTATION
- *     #include "a500lib.h"
- * Everywhere else just #include "a500lib.h".
+ *     #define GFC_IMPLEMENTATION
+ *     #include "gfc.h"
+ * Everywhere else just #include "gfc.h".
  */
-#ifndef A500LIB_H
-#define A500LIB_H
-#define A500LIB_VERSION "0.1.1"
+#ifndef GFC_H
+#define GFC_H
+#define GFC_VERSION "0.1.1"
 
 /* ---- hw.h ---- */
 /* hw.h - Amiga OCS hardware definitions, no NDK needed.
@@ -562,10 +562,10 @@ BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call;
 #define KEY_Z      0x31
 #endif
 
-#endif /* A500LIB_H */
+#endif /* GFC_H */
 
-#if defined(A500LIB_IMPLEMENTATION) && !defined(A500LIB_IMPLEMENTED)
-#define A500LIB_IMPLEMENTED
+#if defined(GFC_IMPLEMENTATION) && !defined(GFC_IMPLEMENTED)
+#define GFC_IMPLEMENTED
 
 /* ---- os.h ---- */
 /* os.h - the few AmigaOS calls the library needs, declared with vbcc
@@ -718,9 +718,9 @@ BOOL sys_init(void)
     __os_OwnBlitter(gfxbase);
     __os_WaitBlit(gfxbase);
 
-    vbl_int.type = 2; vbl_int.pri = 0;   vbl_int.name = "a500lib vbl";
+    vbl_int.type = 2; vbl_int.pri = 0;   vbl_int.name = "gfc vbl";
     vbl_int.code = (void *)vbl_server;
-    kbd_int.type = 2; kbd_int.pri = 127; kbd_int.name = "a500lib kbd";
+    kbd_int.type = 2; kbd_int.pri = 127; kbd_int.name = "gfc kbd";
     kbd_int.code = (void *)kbd_server;
     __os_AddIntServer(sysbase, INTB_VERTB, &vbl_int);
     __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);
@@ -1761,7 +1761,7 @@ void scroll_redraw_rect(Scroller *s, UWORD b, WORD wx, WORD wy, UWORD w, UWORD h
 }
 
 /* ---- text.c ---- */
-/* Original 8x8 font for a500lib, ASCII 32-95. One byte per row,
+/* Original 8x8 font for GFC.Amiga, ASCII 32-95. One byte per row,
    bit 7 = leftmost pixel. */
 static const UBYTE text_font[64 * 8] = {
     0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,  /* 32 ' ' */
@@ -2004,4 +2004,4 @@ void sound_loop(UBYTE ch, const Sound *s)
         aud_start2(ch, s->data, s->len, s->period, s->volume, NULL, 0);
 }
 
-#endif /* A500LIB_IMPLEMENTATION */
+#endif /* GFC_IMPLEMENTATION */

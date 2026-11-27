@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Renamed from a500lib to **GFC.Amiga**. The header is now `gfc.h`, the
+  switch `GFC_IMPLEMENTATION`. Function names are unchanged.
 - `iff_load_sound`: IFF 8SVX sounds (uncompressed, Fibonacci-delta), with
   `Sound`, `sound_play`, `sound_loop` (one-shot part, then loop part).
   Example `09_sounds`.
@@ -38,7 +40,7 @@
   vsprites with sprite multiplexer, collisions (rectangles, pixel-exact
   vsprites, hardware CLXDAT), 16x16 tile maps, joystick/mouse/keyboard,
   sound effects.
-- Single-header `a500lib.h` for vbcc projects and the Retro Game Coders IDE.
+- Single-header `gfc.h` for vbcc projects and the Retro Game Coders IDE.
 - Examples 01–05.
 - Builds cleanly with vbcc 0.9i (`+kick13`, 68000). Not yet run on WinUAE,
   real hardware or AROS.

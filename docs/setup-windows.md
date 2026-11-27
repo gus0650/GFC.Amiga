@@ -23,7 +23,7 @@ Test in a new terminal:
 vc +kick13 -v
 ```
 
-No NDK is needed: a500lib declares the few OS calls it uses itself.
+No NDK is needed: GFC.Amiga declares the few OS calls it uses itself.
 
 ## 2. GNU make
 

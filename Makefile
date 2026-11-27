@@ -1,4 +1,4 @@
-# a500lib - build examples (or your game) with vbcc for the Amiga 500.
+# GFC.Amiga - build examples (or your game) with vbcc for the Amiga 500.
 #
 #   make                 build EX (default 02_vsprites) as dh0/game
 #   make EX=03_tilemap   build another example as dh0/game
@@ -6,7 +6,7 @@
 #   make run             start WinUAE (built-in AROS ROM), dh0/ as boot drive
 #   make adf             bootable floppy image dist/$(GAME).adf
 #   make hdf             bootable 2 MB hardfile  dist/$(GAME).hdf
-#   make header          regenerate a500lib.h from engine/ (needs Python 3)
+#   make header          regenerate gfc.h from engine/ (needs Python 3)
 #   make clean
 #
 # ADF/HDF need xdftool from amitools (pip install amitools). Both images
@@ -39,12 +39,12 @@ endif
 
 all: dh0/game
 
-dh0/game: examples/$(EX)/main.c a500lib.h FORCE
+dh0/game: examples/$(EX)/main.c gfc.h FORCE
 	$(CC) $(CFLAGS) -o $@ $<
 
 examples: $(addprefix dh0/,$(EXAMPLES))
 
-dh0/%: examples/%/main.c a500lib.h
+dh0/%: examples/%/main.c gfc.h
 	$(CC) $(CFLAGS) -o $@ $<
 
 run: dh0/game

@@ -1,7 +1,7 @@
 ; WinUAE config: stock Amiga 500 (68000, OCS, 512K chip + 512K slow, PAL).
 ; ROM: WinUAE's built-in AROS (kickstart_rom_file=:AROS), passed on the
 ; command line together with the dh0 folder (see Makefile).
-config_description=a500lib - Amiga 500
+config_description=GFC.Amiga - Amiga 500
 use_gui=no
 cpu_type=68000
 cpu_speed=real

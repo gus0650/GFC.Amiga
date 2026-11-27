@@ -2,8 +2,8 @@
    Fire: laser (ch 0), up: jump (ch 1), down: explosion (ch 2),
    left/right: looping tone on ch 3 while held.
    ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 #define LASER_LEN 2048
 #define JUMP_LEN  2048

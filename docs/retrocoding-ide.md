@@ -1,9 +1,9 @@
-# Using a500lib in the Retro Game Coders IDE
+# Using GFC.Amiga in the Retro Game Coders IDE
 
 The [Retro Game Coders IDE](https://retrogamecoders.com/) compiles Amiga C
 programs with vbcc in the browser and runs them on an emulated Amiga 500
 with the AROS ROM. It compiles **one C file per program**, which is why
-a500lib is a single header.
+GFC.Amiga is a single header.
 
 > Compiles with vbcc 0.9i, but not tried in the IDE yet. If something doesn't work, the most likely
 > places are the AROS ROM and how the IDE adds extra files.
@@ -12,19 +12,19 @@ a500lib is a single header.
 
 If the IDE lets you add a second file to the project:
 
-1. Add a file named `a500lib.h` and paste the contents of
-   [`a500lib.h`](../a500lib.h).
+1. Add a file named `gfc.h` and paste the contents of
+   [`gfc.h`](../gfc.h).
 2. In your program:
 
 ```c
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 ```
 
 ## Option B – one file
 
-Paste the whole of `a500lib.h` at the top of your program, put
-`#define A500LIB_IMPLEMENTATION` above it, and write your code below.
+Paste the whole of `gfc.h` at the top of your program, put
+`#define GFC_IMPLEMENTATION` above it, and write your code below.
 
 ## Starting point
 

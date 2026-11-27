@@ -1,6 +1,6 @@
 # ADF and HDF images
 
-A game built with a500lib ships as two images:
+A game built with GFC.Amiga ships as two images:
 
 - **ADF** – a bootable AmigaDOS floppy (880 KB, OFS).
 - **HDF** – a bootable 2 MB hardfile (OFS, partitionless), for WinUAE,

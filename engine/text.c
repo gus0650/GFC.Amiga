@@ -1,6 +1,6 @@
 #include "text.h"
 
-/* Original 8x8 font for a500lib, ASCII 32-95. One byte per row,
+/* Original 8x8 font for GFC.Amiga, ASCII 32-95. One byte per row,
    bit 7 = leftmost pixel. */
 static const UBYTE text_font[64 * 8] = {
     0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,  /* 32 ' ' */

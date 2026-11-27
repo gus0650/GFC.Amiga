@@ -1,8 +1,8 @@
 /* 08_scroll - a 200-column level (12.5 screens) scrolling horizontally,
    double buffered, with a platformer player (vsprite) and walking bobs.
    Joystick: run and jump.  ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 #define MAP_W 200
 #define MAP_H 16

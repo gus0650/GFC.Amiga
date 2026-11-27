@@ -76,9 +76,9 @@ BOOL sys_init(void)
     __os_OwnBlitter(gfxbase);
     __os_WaitBlit(gfxbase);
 
-    vbl_int.type = 2; vbl_int.pri = 0;   vbl_int.name = "a500lib vbl";
+    vbl_int.type = 2; vbl_int.pri = 0;   vbl_int.name = "gfc vbl";
     vbl_int.code = (void *)vbl_server;
-    kbd_int.type = 2; kbd_int.pri = 127; kbd_int.name = "a500lib kbd";
+    kbd_int.type = 2; kbd_int.pri = 127; kbd_int.name = "gfc kbd";
     kbd_int.code = (void *)kbd_server;
     __os_AddIntServer(sysbase, INTB_VERTB, &vbl_int);
     __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);

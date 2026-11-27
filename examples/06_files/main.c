@@ -6,8 +6,8 @@
    1 / 2: load level 1 / 2 from disk     S: save     L: load the save
    Background flashes green when a load/save worked, red when it failed.
    ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 #define MAP_W 40
 #define MAP_H 16

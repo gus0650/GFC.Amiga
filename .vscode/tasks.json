@@ -15,7 +15,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Regenerate a500lib.h",
+      "label": "Regenerate gfc.h",
       "type": "shell",
       "command": "make header",
       "problemMatcher": []

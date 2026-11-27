@@ -1,7 +1,7 @@
 /* 04_bobs - 10 blitter objects (32x24, 16 colours) bouncing over a
    background, double buffered. ESC or left mouse button: quit. */
-#define A500LIB_IMPLEMENTATION
-#include "a500lib.h"
+#define GFC_IMPLEMENTATION
+#include "gfc.h"
 
 #define NBOBS 10
 #define BW 32

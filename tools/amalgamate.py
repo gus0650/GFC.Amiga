@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the single-header a500lib.h from engine/*.h and engine/*.c.
+"""Builds the single-header gfc.h from engine/*.h and engine/*.c.
 
 Usage: python tools/amalgamate.py   (run from the repository root)
 """
@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ENGINE = ROOT / "engine"
-OUT = ROOT / "a500lib.h"
+OUT = ROOT / "gfc.h"
 
 # order matters: dependencies first
 HEADERS = ["hw.h", "sys.h", "file.h", "copper.h", "display.h", "audio.h", "iff.h",
@@ -28,27 +28,27 @@ def body(name):
 
 def main():
     version = (ROOT / "VERSION").read_text().strip()
-    out = [f"""/* a500lib.h {version} - single-header Amiga 500 (OCS) game library for vbcc
+    out = [f"""/* gfc.h {version} - GFC.Amiga: single-header Amiga 500 (OCS) game library for vbcc
  *
  * GENERATED from engine/ by tools/amalgamate.py - edit the files in engine/.
  *
  * In exactly ONE .c file:
- *     #define A500LIB_IMPLEMENTATION
- *     #include "a500lib.h"
- * Everywhere else just #include "a500lib.h".
+ *     #define GFC_IMPLEMENTATION
+ *     #include "gfc.h"
+ * Everywhere else just #include "gfc.h".
  */
-#ifndef A500LIB_H
-#define A500LIB_H
-#define A500LIB_VERSION "{version}"
+#ifndef GFC_H
+#define GFC_H
+#define GFC_VERSION "{version}"
 
 """]
     out += [body(h) for h in HEADERS]
-    out.append("#endif /* A500LIB_H */\n\n")
-    out.append("#if defined(A500LIB_IMPLEMENTATION) && !defined(A500LIB_IMPLEMENTED)\n"
-               "#define A500LIB_IMPLEMENTED\n\n")
+    out.append("#endif /* GFC_H */\n\n")
+    out.append("#if defined(GFC_IMPLEMENTATION) && !defined(GFC_IMPLEMENTED)\n"
+               "#define GFC_IMPLEMENTED\n\n")
     out += [body(h) for h in INTERNAL]
     out += [body(c) for c in SOURCES]
-    out.append("#endif /* A500LIB_IMPLEMENTATION */\n")
+    out.append("#endif /* GFC_IMPLEMENTATION */\n")
     OUT.write_text("".join(out), encoding="utf-8", newline="\n")
     print(f"wrote {OUT.relative_to(ROOT)}")
 
