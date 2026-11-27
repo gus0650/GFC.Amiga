@@ -5,7 +5,7 @@ programs with vbcc in the browser and runs them on an emulated Amiga 500
 with the AROS ROM. It compiles **one C file per program**, which is why
 a500lib is a single header.
 
-> Not tested in the IDE yet. If something doesn't work, the most likely
+> Compiles with vbcc 0.9i, but not tried in the IDE yet. If something doesn't work, the most likely
 > places are the AROS ROM and how the IDE adds extra files.
 
 ## Option A – add the header as a project file

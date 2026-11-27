@@ -8,4 +8,5 @@
   sound effects.
 - Single-header `a500lib.h` for vbcc projects and the Retro Game Coders IDE.
 - Examples 01–05.
-- Not yet tested on real vbcc / WinUAE.
+- Builds cleanly with vbcc 0.9i (`+kick13`, 68000). Not yet run on WinUAE,
+  real hardware or AROS.
