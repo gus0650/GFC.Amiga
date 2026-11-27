@@ -11,6 +11,12 @@
    Supports 1-5 planes, uncompressed or ByteRun1, with or without a
    mask plane (the mask is skipped). Returns 0 on error. */
 BOOL iff_load(const char *name, Bitmap *bm, UWORD *palette, UWORD *ncolours);
+/* Load only the palette (CMAP) of an IFF ILBM: a picture, or a palette
+   file that has a CMAP but no picture data. palette gets up to 32
+   colours as 0xRGB; ncolours (may be NULL) how many. Use it with
+   pal_set(0, palette, n). Returns 0 on error or if there is no CMAP. */
+BOOL iff_load_palette(const char *name, UWORD *palette, UWORD *ncolours);
+
 /* Load an IFF 8SVX sound into chip RAM (free with sys_free(snd->data)).
    Uncompressed or Fibonacci-delta. For multi-octave instruments only the
    first octave is used. The one-shot part and the loop (repeat) part come

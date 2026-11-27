@@ -30,7 +30,7 @@ project and in single-file environments such as the
 | `input` | Joysticks, mouse buttons, keyboard (raw keys, held and hit) |
 | `audio` | Sound effects on Paula's 4 channels: one-shot, looping, volume |
 | `file` | Load and save files from disk (`PROGDIR:data/`), also during the game |
-| `iff` | Load IFF ILBM pictures with palette, and IFF 8SVX sounds (uncompressed or Fibonacci-delta) |
+| `iff` | Load IFF ILBM pictures and palettes, and IFF 8SVX sounds (uncompressed or Fibonacci-delta) |
 
 Games ship as a bootable **ADF** floppy and a bootable **HDF** hardfile,
 built by `make adf` / `make hdf` ([details](docs/disk-images.md)).

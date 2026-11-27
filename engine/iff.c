@@ -186,3 +186,37 @@ BOOL iff_load_sound(const char *name, Sound *snd)
     snd->rate = rate;
     return 1;
 }
+
+BOOL iff_load_palette(const char *name, UWORD *palette, UWORD *ncolours)
+{
+    ULONG size;
+    UBYTE *file = (UBYTE *)file_load(name, &size, MEM_ANY);
+    const UBYTE *p, *end;
+    BOOL ok = 0;
+
+    if (ncolours) *ncolours = 0;
+    if (!file) return 0;
+    if (size >= 12 && iff_id(file, "FORM") && iff_id(file + 8, "ILBM")) {
+        end = file + size;
+        p = file + 12;
+        while (p + 8 <= end) {
+            ULONG len = iff_be32(p + 4);
+            const UBYTE *data = p + 8;
+            if (data + len > end) break;
+            if (iff_id(p, "CMAP")) {
+                UWORD i, n = (UWORD)(len / 3);
+                if (n > 32) n = 32;
+                for (i = 0; i < n; i++) {
+                    const UBYTE *c = data + i * 3;
+                    palette[i] = (UWORD)(((c[0] >> 4) << 8) | ((c[1] >> 4) << 4) | (c[2] >> 4));
+                }
+                if (ncolours) *ncolours = n;
+                ok = n > 0;
+                break;
+            }
+            p = data + len + (len & 1);
+        }
+    }
+    sys_free(file);
+    return ok;
+}

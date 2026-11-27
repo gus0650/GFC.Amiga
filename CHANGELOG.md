@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- `iff_load_palette`: load only the palette (CMAP) of an IFF ILBM, also
+  from palette files without picture data.
 - Renamed from a500lib to **GFC.Amiga**. The header is now `gfc.h`, the
   switch `GFC_IMPLEMENTATION`. Function names are unchanged.
 - `iff_load_sound`: IFF 8SVX sounds (uncompressed, Fibonacci-delta), with

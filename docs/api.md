@@ -322,6 +322,13 @@ planes, uncompressed or ByteRun1, a mask plane is skipped. `palette`
 Free with `sys_free(bm->data)`.
 
 ```c
+BOOL iff_load_palette(const char *name, UWORD *palette, UWORD *ncolours);
+```
+Reads only the palette (CMAP) of an IFF ILBM: from a picture, or from a
+palette file without picture data. Up to 32 colours as `0xRGB`; set them
+with `pal_set(0, palette, n)`.
+
+```c
 BOOL iff_load_sound(const char *name, Sound *snd);
 ```
 Loads an IFF 8SVX sound into chip RAM: uncompressed or Fibonacci-delta,
