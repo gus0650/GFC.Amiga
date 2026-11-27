@@ -324,3 +324,43 @@ BOOL tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count);
   from `iff_load`) into the tile column a `Tilemap` uses. `count` = 0
   takes all. Needs the blitter, so call it after `sys_init()` +
   `display_on()`.
+
+---
+
+## scroll – horizontal scrolling
+
+```c
+#define SCROLL_BM_WIDTH 720
+void scroll_init(Scroller *s, const Tilemap *tm, Bitmap **bufs, UWORD nbuf);
+void scroll_set(Scroller *s, WORD camx);
+void scroll_update(Scroller *s, UWORD b);
+void scroll_show(Scroller *s, UWORD b);
+WORD scroll_bm_x(const Scroller *s, WORD worldx);
+void scroll_redraw_rect(Scroller *s, UWORD b, WORD wx, WORD wy, UWORD w, UWORD h);
+void scroll_reset(Scroller *s);
+```
+Scrolls a tile map of any width. The bitmap holds a ring of 22 tile
+columns twice side by side, so only columns entering the view are drawn,
+at most one per frame up to 16 pixels of movement.
+
+- Bitmaps: `SCROLL_BM_WIDTH` (720) wide, map height × 16 high, display with
+  `DISPLAY_HSCROLL` (7 sprite channels). 4 planes = 92 KB chip RAM each.
+- Pass 1 or 2 buffers. Each frame: erase bobs with `scroll_redraw_rect`,
+  `scroll_set` the camera, `scroll_update` the back buffer, draw bobs at
+  `scroll_bm_x(world x)`, `scroll_show`, `sys_wait_vbl`, swap.
+- Sprites use screen coordinates: world x − `s->camx`.
+- After loading another level call `scroll_reset`.
+
+---
+
+## text – 8×8 font
+
+```c
+void text_draw(Bitmap *bm, UWORD x, UWORD y, const char *s, UBYTE fg, UBYTE bg);
+void text_number(Bitmap *bm, UWORD x, UWORD y, ULONG value, UWORD digits, UBYTE fg, UBYTE bg);
+const UBYTE *text_glyph(char c);
+```
+Built-in original font, ASCII 32–95 (capitals, digits, punctuation);
+lower case is drawn as upper case. x is rounded down to a multiple of 8.
+With a `bg` colour the cells are filled, so new text overwrites old text;
+`TEXT_TRANSPARENT` draws the letters only. `text_number` pads with zeros.

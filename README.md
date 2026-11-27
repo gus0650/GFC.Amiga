@@ -25,6 +25,8 @@ project and in single-file environments such as the
 | `sprite` | **Virtual sprites + multiplexer**: any number of 16-px, 3-colour vsprites spread over the 8 hardware sprites |
 | `collide` | Rectangle tests, **pixel-exact vsprite collisions**, hardware collision register |
 | `tilemap` | **16×16 tile maps** drawn with the blitter, tile lookup and solid-tile collision |
+| `scroll` | Horizontal scrolling over maps of any width, single or double buffered |
+| `text` | Built-in 8×8 font: text and numbers into any bitmap |
 | `input` | Joysticks, mouse buttons, keyboard (raw keys, held and hit) |
 | `audio` | Sound effects on Paula's 4 channels: one-shot, looping, volume |
 | `file` | Load and save files from disk (`PROGDIR:data/`), also during the game |
@@ -71,6 +73,8 @@ the Makefile.
 | [`03_tilemap`](examples/03_tilemap/main.c) | Two-screen tile map, smooth scrolling, platformer player colliding with tiles |
 | [`04_bobs`](examples/04_bobs/main.c) | 10 masked 16-colour bobs, double buffered |
 | [`05_sound`](examples/05_sound/main.c) | Sound effects generated in code, one per channel |
+| [`07_text`](examples/07_text/main.c) | The built-in font: character set, colours, live numbers |
+| [`08_scroll`](examples/08_scroll/main.c) | 200-column level scrolling horizontally, double buffered, player + walking bobs |
 | [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 
 Examples 01–05 generate their graphics and sounds in code (single file).

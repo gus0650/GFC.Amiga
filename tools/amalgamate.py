@@ -12,10 +12,10 @@ OUT = ROOT / "a500lib.h"
 
 # order matters: dependencies first
 HEADERS = ["hw.h", "sys.h", "file.h", "copper.h", "display.h", "iff.h",
-           "blit.h", "sprite.h", "collide.h", "tilemap.h", "text.h", "input.h", "audio.h"]
+           "blit.h", "sprite.h", "collide.h", "tilemap.h", "scroll.h", "text.h", "input.h", "audio.h"]
 INTERNAL = ["os.h"]
 SOURCES = ["sys.c", "file.c", "copper.c", "display.c", "iff.c", "blit.c",
-           "sprite.c", "collide.c", "tilemap.c", "text.c", "input.c", "audio.c"]
+           "sprite.c", "collide.c", "tilemap.c", "scroll.c", "text.c", "input.c", "audio.c"]
 
 LOCAL_INCLUDE = re.compile(r'^\s*#\s*include\s+"[^"]+"\s*$', re.M)
 

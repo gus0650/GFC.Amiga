@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- `scroll`: horizontal scrolling over maps of any width (ring of 22 columns
+  in a 720 px bitmap), 1 or 2 buffers, bob erase by redrawing tiles.
+  Example `08_scroll`.
+- `text`: built-in 8×8 font (ASCII 32–95), `text_draw`, `text_number`.
+  Example `07_text`.
 - `make adf` / `make hdf`: bootable ADF floppy and 2 MB HDF hardfile (OFS)
   with s/startup-sequence and a game drawer with a default icon. Needs
   amitools (xdftool). Both boot on the AROS ROM.
