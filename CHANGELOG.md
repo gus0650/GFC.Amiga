@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Example `12_misc`: tests every function no other example uses.
 - PAL/NTSC detected at start: `sys_is_pal`, `sys_is_ntsc`, `sys_frame_rate`;
   `SCREEN_H` is 256 or 200. The display window is never taller than the
   bitmap.

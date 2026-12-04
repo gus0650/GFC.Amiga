@@ -78,6 +78,7 @@ the Makefile.
 | [`09_sounds`](examples/09_sounds/main.c) | IFF 8SVX sounds from disk: one-shot, loop part, compressed |
 | [`10_dualpf`](examples/10_dualpf/main.c) | Dual playfield parallax: two 3-plane playfields, each with its own map scroller |
 | [`11_modes`](examples/11_modes/main.c) | EHB with 64 colours, then a HAM picture loaded from IFF |
+| [`12_misc`](examples/12_misc/main.c) | Tests the remaining functions: automatic OK/FAIL checks plus interactive collision, sprite, key and volume checks |
 | [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 
 Examples 01–05 generate their graphics and sounds in code (single file).

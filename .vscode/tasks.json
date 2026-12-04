@@ -26,7 +26,7 @@
       "id": "example",
       "type": "pickString",
       "description": "Program to build",
-      "options": ["01_copper", "02_vsprites", "03_tilemap", "04_bobs", "05_sound", "06_files", "07_text", "08_scroll", "09_sounds", "10_dualpf", "11_modes"],
+      "options": ["01_copper", "02_vsprites", "03_tilemap", "04_bobs", "05_sound", "06_files", "07_text", "08_scroll", "09_sounds", "10_dualpf", "11_modes", "12_misc"],
       "default": "02_vsprites"
     }
   ]
