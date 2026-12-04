@@ -8,6 +8,8 @@
 #define JOY_LEFT  0x04
 #define JOY_RIGHT 0x08
 #define JOY_FIRE  0x10
+#define JOY_FIRE2 0x20          /* 2nd button (pin 9), e.g. Sega pad C */
+#define JOY_FIRE3 0x40          /* 3rd button (pin 5), rare on sticks */
 
 UWORD joy_read(UBYTE port);     /* port 1 = joystick port, 0 = mouse port */
 BOOL  mouse_left(void);

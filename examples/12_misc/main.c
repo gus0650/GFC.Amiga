@@ -1,10 +1,14 @@
 /* 12_misc - tests the functions no other example uses.
    Top: automatic checks, each shown as OK or FAIL.
    Bottom: interactive checks.
-   Joystick: move the ship. SPACE: held? R: target vsprite on/off.
-   A / Z: tone volume up/down. ESC or left mouse button: quit. */
+   Joystick in port 2: move the ship. Fire (press and release): target
+   vsprite on/off. Hold fire + up/down, or button 2 / button 3: tone volume.
+   Keyboard: SPACE held? R: target on/off. A / Z: volume.
+   ESC or left mouse button: quit. */
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
+
+#define DEMO_VERSION "V0.2"
 
 #define C_TEXT 1
 #define C_DIM  2
@@ -65,12 +69,13 @@ int main(void)
     Tilemap tm, stm;
     Scroller sc;
     VSprite ship, target;
-    VSprite *list[2];
+    VSprite *list[1];
     Rect zone, ra, rb;
     UWORD pal[32], npal = 0, i, vol = 32;
     UBYTE save[100];
     BOOL size_ok, pal_ok, srand_ok, alloc_ok, reset_ok, clear_ok, rect_ok;
-    BOOL target_on = 1;
+    BOOL target_on = 1, fire_was = 0, fire_used = 0;
+    UWORD vol_delay = 0;
     void *mem;
 
     /* --- checks that need the OS: before sys_init --- */
@@ -144,7 +149,7 @@ int main(void)
         }
     }
 
-    text_draw(&screen, 8, 0, "GFC.AMIGA 12_MISC", C_OK, 0);
+    text_draw(&screen, 8, 0, "GFC.AMIGA 12_MISC " DEMO_VERSION, C_OK, 0);
     result(&screen, 12, "FILE_SIZE", size_ok);
     result(&screen, 22, "IFF_LOAD_PALETTE", pal_ok);
     result(&screen, 32, "SYS_SRAND", srand_ok);
@@ -189,30 +194,43 @@ int main(void)
     vspr_init(&target, target_img, 16); target.x = 72; target.y = 190;
     spr_mux_add(&ship);
     spr_mux_add(&target);
-    list[0] = &target; list[1] = &ship;
+    list[0] = &target;
     make_hw_sprite(220, 190);
     display_set_sprite_ptr(6, hw_sprite);
     coll_hw_setup(0x1000);                          /* ENSP1: sprites 0+1 count as group 0 */
     for (i = 0; i < 32; i++) tone[i] = (BYTE)(i < 16 ? 50 : -50);
     sfx_loop(0, tone, 16, 300, (UBYTE)vol);
 
-    text_draw(&screen, 8, 224, "JOY: MOVE  SPACE  R: TARGET  A/Z: VOL", C_DIM, 0);
+    text_draw(&screen, 8, 224, "FIRE:TARGET  FIRE+U/D,B2/B3:VOL", C_DIM, 0);
 
     while (!key_hit(KEY_ESC) && !mouse_left()) {
         UWORD j = joy_read(1), clx;
         WORD hit;
         if (j & JOY_LEFT  && ship.x > 0)   ship.x -= 2;
         if (j & JOY_RIGHT && ship.x < 304) ship.x += 2;
-        if (j & JOY_UP    && ship.y > 160) ship.y -= 2;
-        if (j & JOY_DOWN  && ship.y < 206) ship.y += 2;
-        if (key_hit(0x13)) {                        /* R */
+        if (j & JOY_FIRE) {                         /* fire held: up/down = volume */
+            if (vol_delay) vol_delay--;
+            else if (j & JOY_UP && vol < 64)  { vol = (UWORD)(vol + 8); sfx_volume(0, (UBYTE)vol); vol_delay = 10; fire_used = 1; }
+            else if (j & JOY_DOWN && vol > 0) { vol = (UWORD)(vol - 8); sfx_volume(0, (UBYTE)vol); vol_delay = 10; fire_used = 1; }
+        } else if (j & (JOY_FIRE2 | JOY_FIRE3)) {   /* button 2 = louder, button 3 = quieter */
+            if (vol_delay) vol_delay--;
+            else if (j & JOY_FIRE2 && vol < 64) { vol = (UWORD)(vol + 8); sfx_volume(0, (UBYTE)vol); vol_delay = 10; }
+            else if (j & JOY_FIRE3 && vol > 0)  { vol = (UWORD)(vol - 8); sfx_volume(0, (UBYTE)vol); vol_delay = 10; }
+        } else {
+            if (j & JOY_UP    && ship.y > 160) ship.y -= 2;
+            if (j & JOY_DOWN  && ship.y < 206) ship.y += 2;
+            vol_delay = 0;
+        }
+        if ((fire_was && !(j & JOY_FIRE) && !fire_used) || key_hit(0x13)) {   /* fire released, or R */
             if (target_on) spr_mux_remove(&target); else spr_mux_add(&target);
             target_on = (BOOL)!target_on;
         }
+        if (!(j & JOY_FIRE)) fire_used = 0;
+        fire_was = (BOOL)((j & JOY_FIRE) != 0);
         if (key_hit(KEY_A) && vol < 64) { vol = (UWORD)(vol + 8); sfx_volume(0, (UBYTE)vol); }
         if (key_hit(KEY_Z) && vol > 0)  { vol = (UWORD)(vol - 8); sfx_volume(0, (UBYTE)vol); }
 
-        hit = vspr_collide_any(&ship, list, target_on ? 2 : 1);
+        hit = target_on ? vspr_collide_any(&ship, list, 1) : -1;
         clx = coll_hw_read();                       /* reading clears it */
 
         text_draw(&screen, 8, 236, "HIT", C_TEXT, 0);
@@ -225,6 +243,12 @@ int main(void)
         text_number(&screen, 272, 236, tilemap_at_pixel(&tm, (WORD)(ship.x + 8), (WORD)(ship.y + 8)), 1, C_OK, 0);
         text_draw(&screen, 8, 246, "SPACE", C_TEXT, 0);
         text_draw(&screen, 56, 246, key_down(KEY_SPACE) ? "HELD" : "-   ", C_OK, 0);
+        text_draw(&screen, 8, 214, "FIRE", C_TEXT, 0);
+        text_draw(&screen, 48, 214, (j & JOY_FIRE) ? "HELD" : "-   ", C_OK, 0);
+        text_draw(&screen, 104, 214, "B2", C_TEXT, 0);
+        text_draw(&screen, 128, 214, (j & JOY_FIRE2) ? "HELD" : "-   ", C_OK, 0);
+        text_draw(&screen, 176, 214, "B3", C_TEXT, 0);
+        text_draw(&screen, 200, 214, (j & JOY_FIRE3) ? "HELD" : "-   ", C_OK, 0);
         text_draw(&screen, 104, 246, "TARGET", C_TEXT, 0);
         text_draw(&screen, 160, 246, target_on ? "ON " : "OFF", C_OK, 0);
         text_draw(&screen, 200, 246, "VOL", C_TEXT, 0);

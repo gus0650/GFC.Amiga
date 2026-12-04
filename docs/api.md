@@ -50,7 +50,8 @@ while (running) {
     /* swap buffers */
 }
 ``` `sys_wait_line()`
-busy-waits for a raster line (0–312). `sys_vbl_hook`, if set, is called
+busy-waits until the beam has reached a raster line (0–312); if it is
+already past it, it returns at once. `sys_vbl_hook`, if set, is called
 inside the interrupt: keep it short.
 
 ```c
@@ -269,7 +270,8 @@ larger than a bitmap needs edge redrawing, which isn't part of 0.1.0.
 ## input
 
 ```c
-UWORD joy_read(UBYTE port);     /* JOY_UP|JOY_DOWN|JOY_LEFT|JOY_RIGHT|JOY_FIRE */
+UWORD joy_read(UBYTE port);     /* JOY_UP|JOY_DOWN|JOY_LEFT|JOY_RIGHT|JOY_FIRE|JOY_FIRE2|JOY_FIRE3
+                                   FIRE2/FIRE3: 2nd and 3rd button (pins 9 and 5, read via POTGOR) */
 BOOL  mouse_left(void);
 BOOL  key_down(UBYTE rawkey);
 BOOL  key_hit(UBYTE rawkey);

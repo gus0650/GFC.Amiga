@@ -9,7 +9,12 @@ UWORD joy_read(UBYTE port)
     if (d & 0x0200) r |= JOY_LEFT;
     if (((d >> 1) ^ d) & 0x0001) r |= JOY_DOWN;
     if (((d >> 1) ^ d) & 0x0100) r |= JOY_UP;
+    UWORD pot;
     if (!(CIAA_PRA & (port ? 0x80 : 0x40))) r |= JOY_FIRE;
+    REGW(POTGO) = 0xff00;       /* the 4 pot lines as outputs, high; a button pulls its line low */
+    pot = REGW(POTGOR);
+    if (!(pot & (port ? 0x4000 : 0x0400))) r |= JOY_FIRE2;   /* DATRY / DATLY */
+    if (!(pot & (port ? 0x1000 : 0x0100))) r |= JOY_FIRE3;   /* DATRX / DATLX */
     return r;
 }
 

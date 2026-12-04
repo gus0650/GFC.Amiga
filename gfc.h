@@ -48,6 +48,7 @@ typedef int            BOOL;
 #define JOY1DAT  0x00c
 #define CLXDAT   0x00e
 #define POTGOR   0x016
+#define POTGO    0x034
 #define INTENAR  0x01c
 #define INTREQR  0x01e
 #define BLTCON0  0x040
@@ -579,6 +580,8 @@ const UBYTE *text_glyph(char c);
 #define JOY_LEFT  0x04
 #define JOY_RIGHT 0x08
 #define JOY_FIRE  0x10
+#define JOY_FIRE2 0x20          /* 2nd button (pin 9), e.g. Sega pad C */
+#define JOY_FIRE3 0x40          /* 3rd button (pin 5), rare on sticks */
 
 UWORD joy_read(UBYTE port);     /* port 1 = joystick port, 0 = mouse port */
 BOOL  mouse_left(void);
@@ -911,7 +914,9 @@ void sys_wait_vbl(void)
 
 void sys_wait_line(UWORD line)
 {
-    while (((REGL(VPOSR) >> 8) & 0x1ff) != line)
+    /* until the beam has reached the line; returns at once if it is already
+       past it (but not at the top of the next frame) */
+    while (((REGL(VPOSR) >> 8) & 0x1ff) < line)
         ;
 }
 
@@ -2042,7 +2047,12 @@ UWORD joy_read(UBYTE port)
     if (d & 0x0200) r |= JOY_LEFT;
     if (((d >> 1) ^ d) & 0x0001) r |= JOY_DOWN;
     if (((d >> 1) ^ d) & 0x0100) r |= JOY_UP;
+    UWORD pot;
     if (!(CIAA_PRA & (port ? 0x80 : 0x40))) r |= JOY_FIRE;
+    REGW(POTGO) = 0xff00;       /* the 4 pot lines as outputs, high; a button pulls its line low */
+    pot = REGW(POTGOR);
+    if (!(pot & (port ? 0x4000 : 0x0400))) r |= JOY_FIRE2;   /* DATRY / DATLY */
+    if (!(pot & (port ? 0x1000 : 0x0100))) r |= JOY_FIRE3;   /* DATRX / DATLX */
     return r;
 }
 

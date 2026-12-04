@@ -34,6 +34,7 @@ typedef int            BOOL;
 #define JOY1DAT  0x00c
 #define CLXDAT   0x00e
 #define POTGOR   0x016
+#define POTGO    0x034
 #define INTENAR  0x01c
 #define INTREQR  0x01e
 #define BLTCON0  0x040

@@ -1,7 +1,13 @@
 # Changelog
 
 ## Unreleased
-- Example `12_misc`: tests every function no other example uses.
+- `joy_read` also reports the 2nd and 3rd button (`JOY_FIRE2`, `JOY_FIRE3`),
+  read from the pot lines (pins 9 and 5); no CD32 pad needed.
+- `sys_wait_line` now waits until the beam has *reached* the line instead
+  of waiting for exactly that line (one missed line used to cost a frame).
+- Examples `12_joystick`, `13_collision`, `14_sound`, `15_checks`,
+  `16_timing`, `17_os`, `18_copperlist`, `19_playfields`: one small demo per
+  feature; every public function is now used by at least one example.
 - PAL/NTSC detected at start: `sys_is_pal`, `sys_is_ntsc`, `sys_frame_rate`;
   `SCREEN_H` is 256 or 200. The display window is never taller than the
   bitmap.

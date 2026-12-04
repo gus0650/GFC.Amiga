@@ -230,7 +230,9 @@ void sys_wait_vbl(void)
 
 void sys_wait_line(UWORD line)
 {
-    while (((REGL(VPOSR) >> 8) & 0x1ff) != line)
+    /* until the beam has reached the line; returns at once if it is already
+       past it (but not at the top of the next frame) */
+    while (((REGL(VPOSR) >> 8) & 0x1ff) < line)
         ;
 }
 
