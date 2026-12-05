@@ -90,7 +90,7 @@ int main(void)
         m[i].oldx[0] = m[i].oldx[1] = -1;
     }
 
-    while (!key_hit(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !joy_quit() && !mouse_left()) {
         Bitmap *back = &buf[cur];
 
         /* 1. erase where this buffer drew bobs two frames ago */

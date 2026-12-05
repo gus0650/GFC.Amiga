@@ -99,7 +99,7 @@ int main(void)
     scroll_use_playfield(&fs, 1);
     scroll_use_playfield(&bs, 2);
 
-    while (!key_hit(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !joy_quit() && !mouse_left()) {
         UWORD j = joy_read(1);
         if (j & JOY_RIGHT) cam = (WORD)(cam + 4);
         if (j & JOY_LEFT)  cam = (WORD)(cam - 4);

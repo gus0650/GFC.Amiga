@@ -26,7 +26,7 @@
       "id": "example",
       "type": "pickString",
       "description": "Program to build",
-      "options": ["01_copper", "02_vsprites", "03_tilemap", "04_bobs", "05_sound", "06_files", "07_text", "08_scroll", "09_sounds", "10_dualpf", "11_modes", "12_joystick", "13_collision", "14_sound", "15_checks", "16_timing", "17_os", "18_copperlist", "19_playfields"],
+      "options": ["00_menu", "01_copper", "02_vsprites", "03_tilemap", "04_bobs", "05_sound", "06_files", "07_text", "08_scroll", "09_sounds", "10_dualpf", "11_modes", "12_joystick", "13_collision", "14_sound", "15_checks", "16_timing", "17_os", "18_copperlist", "19_playfields", "20_particles", "21_mouse"],
       "default": "02_vsprites"
     }
   ]

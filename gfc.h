@@ -570,6 +570,48 @@ void text_number(Bitmap *bm, UWORD x, UWORD y, ULONG value, UWORD digits,
 const UBYTE *text_glyph(char c);
 #endif
 
+/* ---- particle.h ---- */
+/* particle.h - CPU pixel particles: sparks, explosions, fountains.
+   The game owns the pool (an array of Particle). Positions and speeds are
+   in 1/16 pixel (PART_FIX). Each drawn pixel remembers the colour under
+   it, so part_erase() restores any background exactly; with double
+   buffering every buffer keeps its own record (buf 0 or 1). */
+#ifndef PARTICLE_H
+#define PARTICLE_H
+
+#define PART_FIX 16                    /* 1 pixel = 16 units */
+
+typedef struct {
+    WORD  x, y;                        /* position, 1/16 pixel */
+    WORD  dx, dy;                      /* speed, 1/16 pixel per frame */
+    UWORD life, life0;                 /* frames left (0 = free), at start */
+    ULONG at[2];                       /* per buffer: byte offset + 1 of the drawn pixel, 0 = none */
+    UBYTE bit[2], old[2];              /* per buffer: pixel bit and the colour that was there */
+} Particle;
+
+typedef struct {
+    Particle    *p;
+    UWORD        max;
+    WORD         gravity;              /* added to dy every frame, 1/16 pixel */
+    const UBYTE *ramp;                 /* colours from new to old */
+    UWORD        nramp;
+    WORD         x0, y0, x1, y1;       /* particles outside this box (pixels) die */
+} ParticleSys;
+
+void      part_init(ParticleSys *ps, Particle *pool, UWORD max,
+                    const UBYTE *ramp, UWORD nramp);
+void      part_bounds(ParticleSys *ps, WORD x0, WORD y0, WORD x1, WORD y1);
+Particle *part_emit(ParticleSys *ps, WORD x, WORD y, WORD dx, WORD dy, UWORD life);
+                                       /* x, y in pixels; NULL if the pool is full */
+void      part_burst(ParticleSys *ps, WORD x, WORD y, UWORD count, UWORD speed, UWORD life);
+                                       /* count particles in random directions, speed up to
+                                          'speed' (1/16 px/frame), life +-25 % */
+void      part_update(ParticleSys *ps);              /* move, gravity, age: once per frame */
+void      part_erase(ParticleSys *ps, Bitmap *bm, UWORD buf);  /* restore what buf showed */
+void      part_draw(ParticleSys *ps, Bitmap *bm, UWORD buf);   /* plot live particles */
+UWORD     part_count(const ParticleSys *ps);         /* live particles */
+#endif
+
 /* ---- input.h ---- */
 /* input.h - joysticks, mouse buttons, keyboard */
 #ifndef INPUT_H
@@ -584,7 +626,19 @@ const UBYTE *text_glyph(char c);
 #define JOY_FIRE3 0x40          /* 3rd button (pin 5), rare on sticks */
 
 UWORD joy_read(UBYTE port);     /* port 1 = joystick port, 0 = mouse port */
+BOOL  joy_quit(void);           /* button 2 on the joystick port held for 2 s;
+                                   call once per frame, e.g. in the main loop */
 BOOL  mouse_left(void);
+BOOL  mouse_right(void);
+BOOL  mouse_middle(void);
+
+/* mouse position: call mouse_update() once per frame, then read
+   mouse_x / mouse_y (kept inside the box, default the whole screen) and
+   mouse_dx / mouse_dy (movement since the last update, in mouse counts) */
+extern WORD mouse_x, mouse_y, mouse_dx, mouse_dy;
+void  mouse_update(void);
+void  mouse_set(WORD x, WORD y);
+void  mouse_bounds(WORD x0, WORD y0, WORD x1, WORD y1);   /* inclusive */
 BOOL  key_down(UBYTE rawkey);   /* raw key held now */
 BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call;
                                    catches taps shorter than a frame */
@@ -602,6 +656,49 @@ BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call;
 #define KEY_Q      0x10
 #define KEY_A      0x20
 #define KEY_Z      0x31
+#endif
+
+/* ---- menu.h ---- */
+/* menu.h - a ready-made menu: title screen, options, level select.
+   Draws a list of text entries into a bitmap, moves the selection with the
+   joystick (port 2) or the cursor keys, scrolls when the list is longer
+   than the visible rows, and returns the chosen entry. */
+#ifndef MENU_H
+#define MENU_H
+
+#define MENU_CANCEL (-1)
+
+typedef struct {
+    const char         *title;        /* drawn above the list; NULL: none */
+    const char * const *items;        /* the entries, upper case and digits */
+    UWORD               count;        /* number of entries */
+    UWORD               x, y;         /* top left of the list, pixels */
+    UWORD               rows;         /* visible rows; 0: as many as fit the screen */
+    BOOL                numbers;      /* draw "01", "02", ... before each entry */
+    UBYTE               fg, sel, dim; /* colours: entries, selected entry and title, numbers */
+    UBYTE               bg;           /* background colour behind the text */
+} Menu;
+
+/* Shows the menu and waits until an entry is chosen with fire or RETURN
+   (returns its index) or the menu is cancelled with ESC or joy_quit()
+   (returns MENU_CANCEL). *sel is the entry selected at the start and the
+   last one selected at the end; it may be NULL. Runs its own frame loop
+   (sys_wait_vbl), so the display must be on. */
+WORD menu_run(Bitmap *bm, const Menu *m, UWORD *sel);
+
+/* Building blocks for a menu inside your own frame loop:
+   menu_draw() draws title and the visible part of the list,
+   menu_step() reads input once and returns the chosen index,
+   MENU_CANCEL, or MENU_NONE when nothing was chosen this frame. */
+#define MENU_NONE (-2)
+typedef struct {
+    UWORD sel, first;                 /* selected entry, first visible entry */
+    UWORD prev, delay;                /* input state */
+} MenuState;
+
+void menu_start(const Menu *m, MenuState *st, UWORD sel);
+void menu_draw(Bitmap *bm, const Menu *m, const MenuState *st);
+WORD menu_step(Bitmap *bm, const Menu *m, MenuState *st);
 #endif
 
 #endif /* GFC_H */
@@ -2038,6 +2135,131 @@ void text_number(Bitmap *bm, UWORD x, UWORD y, ULONG value, UWORD digits,
     text_draw(bm, x, y, buf, fg, bg);
 }
 
+/* ---- particle.c ---- */
+void part_init(ParticleSys *ps, Particle *pool, UWORD max, const UBYTE *ramp, UWORD nramp)
+{
+    UWORD i;
+    ps->p = pool;
+    ps->max = max;
+    ps->gravity = 0;
+    ps->ramp = ramp;
+    ps->nramp = nramp;
+    ps->x0 = ps->y0 = 0;
+    ps->x1 = ps->y1 = 0x7fff;
+    for (i = 0; i < max; i++) {
+        pool[i].life = 0;
+        pool[i].at[0] = pool[i].at[1] = 0;
+    }
+}
+
+void part_bounds(ParticleSys *ps, WORD x0, WORD y0, WORD x1, WORD y1)
+{
+    ps->x0 = x0; ps->y0 = y0; ps->x1 = x1; ps->y1 = y1;
+}
+
+Particle *part_emit(ParticleSys *ps, WORD x, WORD y, WORD dx, WORD dy, UWORD life)
+{
+    UWORD i;
+    for (i = 0; i < ps->max; i++) {
+        Particle *q = &ps->p[i];
+        if (!q->life) {
+            q->x = (WORD)(x * PART_FIX); q->y = (WORD)(y * PART_FIX);
+            q->dx = dx; q->dy = dy;
+            q->life = q->life0 = life ? life : 1;
+            return q;
+        }
+    }
+    return NULL;
+}
+
+void part_burst(ParticleSys *ps, WORD x, WORD y, UWORD count, UWORD speed, UWORD life)
+{
+    LONG s2 = (LONG)speed * speed;
+    while (count--) {
+        WORD dx, dy;
+        UWORD l;
+        do {                                   /* random point in a circle */
+            dx = (WORD)((LONG)(sys_rand() % (2 * speed + 1)) - speed);
+            dy = (WORD)((LONG)(sys_rand() % (2 * speed + 1)) - speed);
+        } while ((LONG)dx * dx + (LONG)dy * dy > s2);
+        l = (UWORD)(life - life / 4 + sys_rand() % (life / 2 + 1));
+        if (!part_emit(ps, x, y, dx, dy, l))
+            break;
+    }
+}
+
+void part_update(ParticleSys *ps)
+{
+    Particle *q = ps->p, *end = ps->p + ps->max;
+    WORD x0 = (WORD)(ps->x0 * PART_FIX), y0 = (WORD)(ps->y0 * PART_FIX);
+    WORD x1 = (WORD)(ps->x1 < 2047 ? ps->x1 * PART_FIX : 0x7fff);
+    WORD y1 = (WORD)(ps->y1 < 2047 ? ps->y1 * PART_FIX : 0x7fff);
+    for (; q < end; q++) {
+        if (!q->life)
+            continue;
+        q->dy = (WORD)(q->dy + ps->gravity);
+        q->x = (WORD)(q->x + q->dx);
+        q->y = (WORD)(q->y + q->dy);
+        q->life--;
+        if (q->x < x0 || q->y < y0 || q->x >= x1 || q->y >= y1)
+            q->life = 0;
+    }
+}
+
+void part_erase(ParticleSys *ps, Bitmap *bm, UWORD buf)
+{
+    Particle *q = ps->p + ps->max;            /* backwards: overlapping pixels come back right */
+    UWORD planes = bm->depth, bpr = bm->bpr;
+    buf &= 1;
+    while (q-- > ps->p) {
+        if (q->at[buf]) {
+            UBYTE *b = bm->data + q->at[buf] - 1, bit = q->bit[buf], c = q->old[buf];
+            UWORD pl;
+            for (pl = 0; pl < planes; pl++, b += bpr, c >>= 1)
+                *b = (UBYTE)((c & 1) ? (*b | bit) : (*b & ~bit));
+            q->at[buf] = 0;
+        }
+    }
+}
+
+void part_draw(ParticleSys *ps, Bitmap *bm, UWORD buf)
+{
+    Particle *q = ps->p, *end = ps->p + ps->max;
+    UWORD planes = bm->depth, bpr = bm->bpr, row = (UWORD)(bpr * planes);
+    buf &= 1;
+    for (; q < end; q++) {
+        WORD x, y;
+        UBYTE *b, bit, old = 0, c;
+        UWORD pl;
+        if (!q->life)
+            continue;
+        x = (WORD)(q->x >> 4);
+        y = (WORD)(q->y >> 4);
+        if (x < 0 || y < 0 || x >= (WORD)bm->w || y >= (WORD)bm->h) {
+            q->life = 0;
+            continue;
+        }
+        c = ps->ramp[(ULONG)(q->life0 - q->life) * ps->nramp / q->life0];
+        b = bm->data + (ULONG)y * row + (x >> 3);
+        bit = (UBYTE)(0x80 >> (x & 7));
+        q->at[buf] = (ULONG)(b - bm->data) + 1;
+        q->bit[buf] = bit;
+        for (pl = 0; pl < planes; pl++, b += bpr) {
+            if (*b & bit) old |= (UBYTE)(1 << pl);
+            *b = (UBYTE)((c & (1 << pl)) ? (*b | bit) : (*b & ~bit));
+        }
+        q->old[buf] = old;
+    }
+}
+
+UWORD part_count(const ParticleSys *ps)
+{
+    UWORD i, n = 0;
+    for (i = 0; i < ps->max; i++)
+        if (ps->p[i].life) n++;
+    return n;
+}
+
 /* ---- input.c ---- */
 UWORD joy_read(UBYTE port)
 {
@@ -2056,7 +2278,76 @@ UWORD joy_read(UBYTE port)
     return r;
 }
 
+BOOL joy_quit(void)
+{
+    static BOOL held;
+    static ULONG since;
+    if (!(joy_read(1) & JOY_FIRE2)) {
+        held = 0;
+        return 0;
+    }
+    if (!held) {
+        held = 1;
+        since = sys_frame_count;
+    }
+    return sys_frame_count - since >= 2UL * sys_frame_rate();
+}
+
 BOOL mouse_left(void) { return !(CIAA_PRA & 0x40); }
+
+static BOOL mouse_pot(UWORD bit)
+{
+    REGW(POTGO) = 0xff00;
+    return !(REGW(POTGOR) & bit);
+}
+
+BOOL mouse_right(void)  { return mouse_pot(0x0400); }   /* DATLY, pin 9 */
+BOOL mouse_middle(void) { return mouse_pot(0x0100); }   /* DATLX, pin 5 */
+
+WORD mouse_x, mouse_y, mouse_dx, mouse_dy;
+static WORD mouse_x0, mouse_y0, mouse_x1 = -1, mouse_y1;
+static UWORD mouse_last;
+static BOOL mouse_started;
+
+static void mouse_clamp(void)
+{
+    if (mouse_x1 < 0)                       /* first use: whole screen */
+        mouse_bounds(0, 0, 319, (WORD)(SCREEN_H - 1));
+    if (mouse_x < mouse_x0) mouse_x = mouse_x0;
+    if (mouse_x > mouse_x1) mouse_x = mouse_x1;
+    if (mouse_y < mouse_y0) mouse_y = mouse_y0;
+    if (mouse_y > mouse_y1) mouse_y = mouse_y1;
+}
+
+void mouse_bounds(WORD x0, WORD y0, WORD x1, WORD y1)
+{
+    mouse_x0 = x0; mouse_y0 = y0; mouse_x1 = x1; mouse_y1 = y1;
+    mouse_clamp();
+}
+
+void mouse_set(WORD x, WORD y)
+{
+    mouse_x = x; mouse_y = y;
+    mouse_clamp();
+}
+
+void mouse_update(void)
+{
+    UWORD d = REGW(JOY0DAT);                /* y counter in the high byte, x in the low byte */
+    if (!mouse_started) {                   /* first call: no jump, start in the middle */
+        mouse_started = 1;
+        mouse_last = d;
+        if (mouse_x1 < 0) mouse_set(160, (WORD)(SCREEN_H / 2));
+        mouse_dx = mouse_dy = 0;
+        return;
+    }
+    mouse_dx = (BYTE)((d & 0xff) - (mouse_last & 0xff));         /* counters wrap at 256 */
+    mouse_dy = (BYTE)((d >> 8) - (mouse_last >> 8));
+    mouse_last = d;
+    mouse_x = (WORD)(mouse_x + mouse_dx);
+    mouse_y = (WORD)(mouse_y + mouse_dy);
+    mouse_clamp();
+}
 
 BOOL key_down(UBYTE rawkey) { return key_state[rawkey & 0x7f]; }
 
@@ -2067,6 +2358,115 @@ BOOL key_hit(UBYTE rawkey)
         return 0;
     key_pressed[k] = 0;
     return 1;
+}
+
+/* ---- menu.c ---- */
+#define MENU_LINE 10
+
+static UWORD menu_rows(const Menu *m)
+{
+    UWORD top = (UWORD)(m->y + (m->title ? 2 * MENU_LINE : 0)), r = m->rows;
+    if (!r)
+        r = (UWORD)(top < SCREEN_H ? (SCREEN_H - top) / MENU_LINE : 1);
+    if (r > m->count) r = m->count;
+    return r ? r : 1;
+}
+
+static UWORD menu_top(const Menu *m)
+{
+    return (UWORD)(m->y + (m->title ? 2 * MENU_LINE : 0));
+}
+
+static void menu_line(Bitmap *bm, const Menu *m, const MenuState *st, UWORD i)
+{
+    UWORD x = m->x, y;
+    BOOL s = (BOOL)(i == st->sel);
+    if (i < st->first || i >= st->first + menu_rows(m)) return;
+    y = (UWORD)(menu_top(m) + (i - st->first) * MENU_LINE);
+    text_draw(bm, x, y, s ? ">" : " ", m->sel, m->bg);
+    x += 16;
+    if (m->numbers) {
+        text_number(bm, x, y, i + 1, m->count > 99 ? 3 : 2, s ? m->sel : m->dim, m->bg);
+        x = (UWORD)(x + (m->count > 99 ? 32 : 24));
+    }
+    text_draw(bm, x, y, m->items[i], s ? m->sel : m->fg, m->bg);
+}
+
+void menu_start(const Menu *m, MenuState *st, UWORD sel)
+{
+    UWORD rows = menu_rows(m);
+    st->sel = (UWORD)(sel < m->count ? sel : 0);
+    st->first = 0;
+    if (st->sel >= rows) st->first = (UWORD)(st->sel - rows + 1);
+    st->prev = joy_read(1);            /* a fire still held from before doesn't count */
+    st->delay = 0;
+}
+
+void menu_draw(Bitmap *bm, const Menu *m, const MenuState *st)
+{
+    UWORD i;
+    if (m->title) text_draw(bm, m->x, m->y, m->title, m->sel, m->bg);
+    for (i = st->first; i < st->first + menu_rows(m); i++)
+        menu_line(bm, m, st, i);
+}
+
+WORD menu_step(Bitmap *bm, const Menu *m, MenuState *st)
+{
+    UWORD j = joy_read(1), old = st->sel, rows = menu_rows(m);
+    if (key_down(KEY_UP))   j |= JOY_UP;
+    if (key_down(KEY_DOWN)) j |= JOY_DOWN;
+    if (key_hit(KEY_ESC) || joy_quit()) return MENU_CANCEL;
+    if ((j & JOY_FIRE & ~st->prev) || key_hit(KEY_RETURN)) {
+        st->prev = j;
+        return (WORD)st->sel;
+    }
+    st->prev = j;
+    if (!(j & (JOY_UP | JOY_DOWN))) st->delay = 0;
+    else if (st->delay) st->delay--;
+    else {                             /* move, then repeat every 8 frames while held */
+        if (j & JOY_UP)   st->sel = (UWORD)(st->sel ? st->sel - 1 : m->count - 1);
+        if (j & JOY_DOWN) st->sel = (UWORD)(st->sel + 1 < m->count ? st->sel + 1 : 0);
+        st->delay = 8;
+    }
+    if (st->sel != old) {
+        UWORD f = st->first;
+        if (st->sel < st->first) st->first = st->sel;
+        if (st->sel >= st->first + rows) st->first = (UWORD)(st->sel - rows + 1);
+        if (st->first != f) {          /* scrolled: redraw the whole list */
+            UWORD i;
+            for (i = st->first; i < st->first + rows; i++) {
+                UWORD y = (UWORD)(menu_top(m) + (i - st->first) * MENU_LINE);
+                UWORD x0 = (UWORD)(m->x & ~15u);
+                blit_clear(bm, x0, y, (UWORD)(bm->w - x0), 8);   /* old, longer text goes */
+            }
+            blit_wait();
+            if (m->bg)                 /* blit_clear leaves colour 0 */
+                for (i = st->first; i < st->first + rows; i++) {
+                    char blank[41]; UWORD k, n = (UWORD)((bm->w - m->x) / 8);
+                    if (n > 40) n = 40;
+                    for (k = 0; k < n; k++) blank[k] = ' ';
+                    blank[n] = 0;
+                    text_draw(bm, m->x, (UWORD)(menu_top(m) + (i - st->first) * MENU_LINE), blank, m->bg, m->bg);
+                }
+            for (f = st->first; f < st->first + rows; f++) menu_line(bm, m, st, f);
+        } else {
+            menu_line(bm, m, st, old);
+            menu_line(bm, m, st, st->sel);
+        }
+    }
+    return MENU_NONE;
+}
+
+WORD menu_run(Bitmap *bm, const Menu *m, UWORD *sel)
+{
+    MenuState st;
+    WORD r;
+    menu_start(m, &st, sel ? *sel : 0);
+    menu_draw(bm, m, &st);
+    while ((r = menu_step(bm, m, &st)) == MENU_NONE)
+        sys_wait_vbl();
+    if (sel) *sel = st.sel;
+    return r;
 }
 
 /* ---- audio.c ---- */

@@ -7,7 +7,7 @@
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.1"
+#define VERSION "V0.2"
 
 #define C_TEXT 1
 #define C_DIM  2
@@ -139,8 +139,8 @@ int main(void)
     big_glyph(&screen, 256, 24, 'G');
     text_draw(&screen, 208, 152, "CLEARED", C_DIM, 0);
 
-    text_draw(&screen, 8, 240, "ESC OR FIRE: QUIT", C_DIM, 0);
-    while (!key_hit(KEY_ESC) && !(joy_read(1) & JOY_FIRE))
+    text_draw(&screen, 8, 240, "ESC, FIRE OR HOLD B2: QUIT", C_DIM, 0);
+    while (!key_hit(KEY_ESC) && !joy_quit() && !(joy_read(1) & JOY_FIRE))
         sys_wait_vbl();
     sys_exit();
     return 0;

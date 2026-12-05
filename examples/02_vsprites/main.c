@@ -83,7 +83,7 @@ int main(void)
     spr_mux_add(&ship);
     display_on();
 
-    while (!key_hit(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !joy_quit() && !mouse_left()) {
         UWORD j = joy_read(1);
 
         t++;

@@ -37,6 +37,19 @@ make hdf EX=03_tilemap GAME=Tilemap        # dist/Tilemap.hdf
 - `EXE`  – program name on the disk (default `game`).
 - `EX`   – which program to build (an example now; your game later).
 
+## All examples on one disk
+
+```
+make menu                                  # dist/GFCDemos.hdf
+```
+
+Builds every example plus `00_menu` into one bootable hardfile. It boots
+into the menu: joystick or cursor keys choose, fire or RETURN starts the
+demo, ESC in a demo comes back to the menu, ESC in the menu goes to the
+shell. All programs sit in the drawer `GFCDemos` and share one `data`
+drawer; data files with the same name in several examples must be the
+same file.
+
 ## The icon
 
 `assets/icons/game.info` is one fixed Workbench 1.x tool icon (2 planes,

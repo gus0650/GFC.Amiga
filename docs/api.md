@@ -270,12 +270,26 @@ larger than a bitmap needs edge redrawing, which isn't part of 0.1.0.
 ## input
 
 ```c
+BOOL  joy_quit(void);           /* button 2 (joystick port) held for 2 s: a quit that needs no keyboard */
 UWORD joy_read(UBYTE port);     /* JOY_UP|JOY_DOWN|JOY_LEFT|JOY_RIGHT|JOY_FIRE|JOY_FIRE2|JOY_FIRE3
                                    FIRE2/FIRE3: 2nd and 3rd button (pins 9 and 5, read via POTGOR) */
 BOOL  mouse_left(void);
+BOOL  mouse_right(void);
+BOOL  mouse_middle(void);
+extern WORD mouse_x, mouse_y, mouse_dx, mouse_dy;
+void  mouse_update(void);          /* once per frame */
+void  mouse_set(WORD x, WORD y);
+void  mouse_bounds(WORD x0, WORD y0, WORD x1, WORD y1);
 BOOL  key_down(UBYTE rawkey);
 BOOL  key_hit(UBYTE rawkey);
 ```
+Mouse in port 1. `mouse_update()` reads the mouse counters once per frame:
+`mouse_dx` / `mouse_dy` are the movement since the last call (mouse
+counts, about one per pixel), `mouse_x` / `mouse_y` a position kept inside
+the `mouse_bounds()` box (default: the whole screen, start in the middle).
+`mouse_set()` moves it. Right and middle button are read from the pot
+lines like `JOY_FIRE2` / `JOY_FIRE3`; many mice have no middle button.
+
 Port 1 is the joystick port, 0 the mouse port. Raw key constants:
 `KEY_ESC`, `KEY_SPACE`, `KEY_RETURN`, `KEY_UP/DOWN/LEFT/RIGHT`, `KEY_F1`,
 `KEY_P`, `KEY_Q`, `KEY_A`, `KEY_Z`. Other keys use raw keycodes (0x00–0x67).
@@ -418,3 +432,86 @@ Built-in original font, ASCII 32–95 (capitals, digits, punctuation);
 lower case is drawn as upper case. x is rounded down to a multiple of 8.
 With a `bg` colour the cells are filled, so new text overwrites old text;
 `TEXT_TRANSPARENT` draws the letters only. `text_number` pads with zeros.
+
+---
+
+## particle
+
+```c
+typedef struct { WORD x, y, dx, dy; UWORD life, life0; ... } Particle;
+typedef struct { ...; WORD gravity; ... } ParticleSys;
+#define PART_FIX 16
+void      part_init(ParticleSys *ps, Particle *pool, UWORD max, const UBYTE *ramp, UWORD nramp);
+void      part_bounds(ParticleSys *ps, WORD x0, WORD y0, WORD x1, WORD y1);
+Particle *part_emit(ParticleSys *ps, WORD x, WORD y, WORD dx, WORD dy, UWORD life);
+void      part_burst(ParticleSys *ps, WORD x, WORD y, UWORD count, UWORD speed, UWORD life);
+void      part_update(ParticleSys *ps);
+void      part_erase(ParticleSys *ps, Bitmap *bm, UWORD buf);
+void      part_draw(ParticleSys *ps, Bitmap *bm, UWORD buf);
+UWORD     part_count(const ParticleSys *ps);
+```
+Single-pixel particles drawn by the CPU. The game owns the pool (an array
+of `Particle`), so nothing is allocated during play. Positions and speeds
+are in 1/16 pixel (`PART_FIX`); `x`, `y` passed to `part_emit` and
+`part_burst` are pixels. `ps->gravity` is added to every particle's
+vertical speed each frame. The colour comes from `ramp`, from the first
+entry (new) to the last (about to die). Particles leaving the
+`part_bounds` box (default: anywhere) or the bitmap die.
+
+`part_draw` remembers the colour under each pixel and `part_erase`
+puts it back, so particles fly over any background without trails. With
+double buffering pass the buffer number (0 or 1): each buffer keeps its
+own record. Frame loop:
+
+```c
+part_erase(&ps, back, b);    /* what this buffer showed two frames ago */
+part_update(&ps);
+part_draw(&ps, back, b);
+display_show(back, 0, 0);
+sys_wait_vbl();
+b ^= 1;
+```
+About 200 particles on 3 planes fit in one frame on a 7 MHz 68000
+(see `20_particles`).
+
+---
+
+## menu
+
+```c
+typedef struct {
+    const char *title;  const char * const *items;  UWORD count;
+    UWORD x, y;  UWORD rows;  BOOL numbers;
+    UBYTE fg, sel, dim, bg;
+} Menu;
+#define MENU_CANCEL (-1)
+#define MENU_NONE   (-2)
+WORD menu_run(Bitmap *bm, const Menu *m, UWORD *sel);
+void menu_start(const Menu *m, MenuState *st, UWORD sel);
+void menu_draw(Bitmap *bm, const Menu *m, const MenuState *st);
+WORD menu_step(Bitmap *bm, const Menu *m, MenuState *st);
+```
+A list of text entries for title screens, options or level select.
+Joystick (port 2) or cursor keys up/down move the selection (held: repeats),
+fire or RETURN chooses, ESC or `joy_quit()` cancels. Longer lists scroll;
+`rows = 0` shows as many as fit below `y` (title: two lines above the
+list). `numbers` puts 01, 02, ... in front. Colours: `fg` entries, `sel`
+selected entry, the `>` marker and the title, `dim` numbers, `bg` behind
+the text.
+
+`menu_run` draws the menu and waits (its own `sys_wait_vbl` loop) until an
+entry is chosen (returns its index) or the menu is cancelled
+(`MENU_CANCEL`). `*sel` sets the entry selected at the start and gets the
+last one; pass NULL if you don't need it.
+
+```c
+static const char * const items[] = { "START GAME", "OPTIONS", "QUIT" };
+Menu m = { "MY GAME", items, 3, 120, 100, 0, 0, 1, 3, 2, 0 };
+switch (menu_run(&screen, &m, NULL)) { case 0: play(); break; ... }
+```
+
+To keep animating while the menu is shown, use the building blocks in
+your own loop: `menu_start` once, `menu_draw` once, then `menu_step`
+every frame. It returns the chosen index, `MENU_CANCEL`, or `MENU_NONE`
+while nothing is chosen. See `00_menu`.
+

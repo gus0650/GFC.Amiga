@@ -6,11 +6,12 @@
    - sys_os_resume / sys_os_pause: give the OS 2 seconds, e.g. for disk
      access of your own. The game screen stays; sys_frame_count keeps
      counting.
-   Fire: file_load. Button 2 or RETURN: resume the OS for 2 s. ESC: quit. */
+   Fire: file_load. Joystick down or RETURN: resume the OS for 2 s.
+   Hold button 2 for 2 s or ESC: quit. */
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.1"
+#define VERSION "V0.2"
 
 static const UWORD palette[4] = { 0x000, 0xfff, 0x888, 0x2d2 };
 
@@ -36,13 +37,14 @@ int main(void)
     text_draw(&screen, 8, 76, "  FIRST 4 BYTES", 2, 0);
     text_draw(&screen, 8, 100, "OS RESUMED FOR", 1, 0);
     text_draw(&screen, 8, 220, "FIRE: FILE_LOAD", 2, 0);
-    text_draw(&screen, 8, 232, "B2/RETURN: OS FOR 2 S  ESC: QUIT", 2, 0);
+    text_draw(&screen, 8, 232, "DOWN/RETURN: OS FOR 2 S", 2, 0);
+    text_draw(&screen, 8, 244, "HOLD B2 (2 S) OR ESC: QUIT", 2, 0);
 
-    while (!key_hit(KEY_ESC)) {
+    while (!key_hit(KEY_ESC) && !joy_quit()) {
         UWORD j = joy_read(1), edge = (UWORD)(j & ~prev);
         prev = j;
         if (key_hit(KEY_SPACE))  edge |= JOY_FIRE;
-        if (key_hit(KEY_RETURN)) edge |= JOY_FIRE2;
+        if (key_hit(KEY_RETURN)) edge |= JOY_DOWN;
 
         if (edge & JOY_FIRE) {
             ULONG size = 0;
@@ -58,7 +60,7 @@ int main(void)
             } else
                 text_draw(&screen, 152, 64, "FAILED", 3, 0);
         }
-        if (edge & JOY_FIRE2) {
+        if (edge & JOY_DOWN) {
             ULONG f0 = sys_frame_count;
             sys_os_resume();
             text_draw(&screen, 152, 16, sys_is_taken() ? "TAKEN" : "OS   ", 3, 0);

@@ -117,7 +117,7 @@ int main(void)
     vspr_init(&player, player_img, 16);
     spr_mux_add(&player);
 
-    while (!key_hit(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !joy_quit() && !mouse_left()) {
         UWORD j = joy_read(1);
         WORD dx = 0, step;
         BOOL fire = (j & JOY_FIRE) != 0;

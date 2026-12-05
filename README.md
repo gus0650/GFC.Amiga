@@ -78,6 +78,7 @@ the Makefile.
 | [`09_sounds`](examples/09_sounds/main.c) | IFF 8SVX sounds from disk: one-shot, loop part, compressed |
 | [`10_dualpf`](examples/10_dualpf/main.c) | Dual playfield parallax: two 3-plane playfields, each with its own map scroller |
 | [`11_modes`](examples/11_modes/main.c) | EHB with 64 colours, then a HAM picture loaded from IFF |
+| [`00_menu`](examples/00_menu/main.c) | Menu that starts the other examples (`make menu`: all on one HDF) |
 | [`12_joystick`](examples/12_joystick/main.c) | Both ports: directions and all three buttons, left mouse button, keys |
 | [`13_collision`](examples/13_collision/main.c) | Vsprite vs vsprite, vsprite vs rectangle, hardware sprite collision, tile under the ship |
 | [`14_sound`](examples/14_sound/main.c) | Four looping tones, volume and on/off per channel with the joystick |
@@ -85,6 +86,8 @@ the Makefile.
 | [`16_timing`](examples/16_timing/main.c) | `sys_vbl_hook`, `sys_wait_line` raster bars, frame counter |
 | [`17_os`](examples/17_os/main.c) | `file_load` during the game, `sys_os_resume` / `sys_os_pause`, `sys_is_taken` |
 | [`18_copperlist`](examples/18_copperlist/main.c) | A complete own copper list, double-buffered, started with `cop_start` |
+| [`20_particles`](examples/20_particles/main.c) | CPU pixel particles: explosions and fireworks over a background, double-buffered |
+| [`21_mouse`](examples/21_mouse/main.c) | Mouse position, movement and all three buttons; draw with the mouse |
 | [`19_playfields`](examples/19_playfields/main.c) | Dual playfield, each playfield moved with `display_show_pf` |
 | [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 

@@ -1,6 +1,19 @@
 # Changelog
 
 ## Unreleased
+- `menu`: ready-made menu (`menu_run`, or `menu_start` / `menu_draw` /
+  `menu_step` inside your own loop): joystick or cursor keys, scrolling,
+  optional numbers, cancel with ESC or `joy_quit()`. `00_menu` uses it.
+- Mouse: `mouse_update()`, `mouse_x` / `mouse_y` (kept inside
+  `mouse_bounds()`), `mouse_dx` / `mouse_dy`, `mouse_set()`, `mouse_right()`,
+  `mouse_middle()`. Example `21_mouse`.
+- `particle`: CPU pixel particles (`part_init`, `part_emit`, `part_burst`,
+  `part_update`, `part_erase`, `part_draw`) with gravity, lifetime,
+  colour ramp and exact background restore. Example `20_particles`.
+- `joy_quit()`: button 2 held for 2 s; every example quits with it, so no
+  keyboard is needed. `17_os` moved its OS pause to joystick down.
+- `make menu`: one bootable HDF with every example and a menu (`00_menu`)
+  to start them; ESC in a demo returns to the menu.
 - `joy_read` also reports the 2nd and 3rd button (`JOY_FIRE2`, `JOY_FIRE3`),
   read from the pot lines (pins 9 and 5); no CD32 pad needed.
 - `sys_wait_line` now waits until the beam has *reached* the line instead

@@ -8,7 +8,7 @@
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.1"
+#define VERSION "V0.2"
 
 static const UWORD palette[4] = { 0x000, 0xfff, 0x888, 0x2d2 };
 static const UWORD bar[16] = { 0x100, 0x300, 0x500, 0x800, 0xa20, 0xc40, 0xe70, 0xfb0,
@@ -39,12 +39,12 @@ int main(void)
     text_draw(&screen, 8, 40, "SECONDS", 1, 0);
     text_draw(&screen, 8, 52, "SAME COUNT", 1, 0);
     text_draw(&screen, 8, 220, "U/D: MOVE BARS  FIRE: FREEZE", 2, 0);
-    text_draw(&screen, 8, 232, "ESC: QUIT", 2, 0);
+    text_draw(&screen, 8, 232, "ESC OR HOLD B2 (2 S): QUIT", 2, 0);
 
     sys_vbl_hook = my_hook;
     hook_count = 0;
     start = sys_frame_count;
-    while (!key_hit(KEY_ESC)) {
+    while (!key_hit(KEY_ESC) && !joy_quit()) {
         UWORD jy = joy_read(1);
         ULONG frames = sys_frame_count - start, hooks = hook_count;
         if ((jy & JOY_UP || key_down(KEY_UP)) && top > 70)  top--;

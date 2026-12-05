@@ -38,7 +38,7 @@ int main(void)
     pal_set(0, pal, 32);
     display_on();
 
-    while (!key_hit(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !joy_quit() && !mouse_left()) {
         UWORD j = joy_read(1);
         if ((j & ~prev & JOY_FIRE) && ham_ok) {
             mode ^= 1;

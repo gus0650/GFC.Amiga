@@ -6,6 +6,8 @@
 #   make run             start WinUAE (built-in AROS ROM), dh0/ as boot drive
 #   make adf             bootable floppy image dist/$(GAME).adf
 #   make hdf             bootable 2 MB hardfile  dist/$(GAME).hdf
+#   make menu            one bootable hardfile dist/GFCDemos.hdf with every
+#                        example and a menu (00_menu) to start them
 #   make header          regenerate gfc.h from engine/ (needs Python 3)
 #   make clean
 #
@@ -35,7 +37,7 @@ else
   fix  = $1
 endif
 
-.PHONY: all examples run adf hdf header clean
+.PHONY: all examples run adf hdf menu header clean
 
 all: dh0/game
 
@@ -84,3 +86,22 @@ header:
 clean:
 	-$(RM) $(call fix,dh0/game) $(addprefix $(call fix,dh0/),$(EXAMPLES))
 	-$(RM) $(call fix,dist/*.adf dist/*.hdf dist/startup-sequence)
+
+# --- all examples on one hardfile, started from a menu -----------------
+# Drawer GFCDemos holds the menu, every example and one shared data drawer
+# (files with the same name in several examples are the same file).
+MENU_DEMOS = $(filter-out 00_menu,$(EXAMPLES))
+MENU_DATA  = $(sort $(notdir $(wildcard examples/*/data/*)))
+
+menu: dist/GFCDemos.hdf
+
+dist/menu-startup: FORCE
+	$(file >$@,GFCDemos/menu)
+
+dist/GFCDemos.hdf: examples dist/menu-startup assets/icons/game.info
+	-$(RM) $(call fix,$@)
+	$(XDFTOOL) $@ create size=2Mi + format GFCDemos ofs + makedir s \
+	  + write dist/menu-startup s/startup-sequence + makedir GFCDemos \
+	  + write dh0/00_menu GFCDemos/menu + write assets/icons/game.info GFCDemos/menu.info \
+	  $(foreach d,$(MENU_DEMOS),+ write dh0/$(d) GFCDemos/$(d)) + makedir GFCDemos/data \
+	  $(foreach f,$(MENU_DATA),+ write $(firstword $(wildcard examples/*/data/$(f))) GFCDemos/data/$(f))

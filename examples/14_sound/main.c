@@ -1,11 +1,12 @@
 /* 14_sound - four looping tones, one per Paula channel.
    Joystick left/right: pick a channel. Up/down: its volume (sfx_volume).
    Fire: channel on/off (sfx_loop / sfx_stop). Button 2: all on,
-   button 3: all off. Keyboard: cursor keys, SPACE, ESC quits. */
+   button 3: all off. Hold button 2 for 2 s or ESC: quit.
+   Keyboard: cursor keys, SPACE. */
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.1"
+#define VERSION "V0.2"
 
 static const UWORD palette[8] = { 0x000, 0xfff, 0x666, 0x2d2, 0xe22, 0xfd2, 0x24c, 0x334 };
 static const UWORD notes[4] = { 262, 330, 392, 523 };   /* C E G C: a chord */
@@ -65,10 +66,11 @@ int main(void)
     text_draw(&screen, 8, 0, "GFC.AMIGA SOUND " VERSION, 3, 0);
     text_draw(&screen, 8, 16, "4 CHANNELS, ONE LOOPING TONE EACH", 2, 0);
     text_draw(&screen, 8, 224, "L/R: CHANNEL  U/D: VOLUME  FIRE: ON/OFF", 2, 0);
-    text_draw(&screen, 8, 236, "B2: ALL ON  B3: ALL OFF  ESC: QUIT", 2, 0);
+    text_draw(&screen, 8, 236, "B2: ALL ON  B3: ALL OFF", 2, 0);
+    text_draw(&screen, 8, 246, "HOLD B2 (2 S) OR ESC: QUIT", 2, 0);
     for (ch = 0; ch < 4; ch++) draw_channel(&screen, ch, ch == sel);
 
-    while (!key_hit(KEY_ESC)) {
+    while (!key_hit(KEY_ESC) && !joy_quit()) {
         UWORD j = joy_read(1), edge = (UWORD)(j & ~prev);
         UBYTE old = sel;
         BOOL redraw = 0;

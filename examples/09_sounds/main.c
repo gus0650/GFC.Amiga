@@ -66,7 +66,7 @@ int main(void)
     text_draw(&screen, 8, 124, "HOLD RIGHT: ENGINE LOOP", 2, 0);
     text_draw(&screen, 8, 148, "PLAYING:", 2, 0);
 
-    while (!key_hit(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !joy_quit() && !mouse_left()) {
         UWORD j = joy_read(1), pressed = (UWORD)(j & ~prev);
         prev = j;
         if ((pressed & JOY_FIRE) && ok[0]) { sound_play(0, &snd[0]); text_draw(&screen, 80, 148, "LASER ", 3, 0); }

@@ -10,7 +10,7 @@
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.1"
+#define VERSION "V0.2"
 
 #define C_TEXT 1
 #define C_DIM  2
@@ -89,7 +89,7 @@ int main(void)
 
     text_draw(&screen, 8, 0, "GFC.AMIGA COLLISION " VERSION, C_OK, 0);
     text_draw(&screen, 8, 12, "JOY: MOVE  FIRE: TARGET ON/OFF", C_DIM, 0);
-    text_draw(&screen, 8, 236, "ESC: QUIT", C_DIM, 0);
+    text_draw(&screen, 8, 236, "ESC OR HOLD B2 (2 S): QUIT", C_DIM, 0);
 
     make_images();
     spr_mux_init(0, 6);                       /* channels 6 and 7 stay free for the hand-made sprite */
@@ -102,7 +102,7 @@ int main(void)
     display_set_sprite_ptr(6, hw_sprite);
     coll_hw_setup(0x1000);                    /* ENSP1: sprite 1 counts with sprite 0 */
 
-    while (!key_hit(KEY_ESC)) {
+    while (!key_hit(KEY_ESC) && !joy_quit()) {
         UWORD j = joy_read(1), clx;
         WORD hit;
         if (key_down(KEY_LEFT))  j |= JOY_LEFT;

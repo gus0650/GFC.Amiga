@@ -8,7 +8,7 @@
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define DEMO_VERSION "V0.2"
+#define DEMO_VERSION "V0.3"
 
 #define C_TEXT 1
 #define C_DIM  2
@@ -203,7 +203,7 @@ int main(void)
 
     text_draw(&screen, 8, 224, "FIRE:TARGET  FIRE+U/D,B2/B3:VOL", C_DIM, 0);
 
-    while (!key_hit(KEY_ESC) && !mouse_left()) {
+    while (!key_hit(KEY_ESC) && !joy_quit() && !mouse_left()) {
         UWORD j = joy_read(1), clx;
         WORD hit;
         if (j & JOY_LEFT  && ship.x > 0)   ship.x -= 2;

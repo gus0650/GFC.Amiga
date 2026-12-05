@@ -2,11 +2,11 @@
    Both ports: the four directions and all three buttons (JOY_FIRE,
    JOY_FIRE2, JOY_FIRE3). With a mouse in port 1 the directions show
    mouse movement noise - that's normal. Also the left mouse button and
-   a few keys (key_down). ESC: quit. */
+   a few keys (key_down). ESC or button 2 held for 2 s: quit. */
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.1"
+#define VERSION "V0.2"
 
 static const UWORD palette[8] = { 0x000, 0xfff, 0x666, 0x2d2, 0xe22, 0xfd2, 0x24c, 0x334 };
 
@@ -60,10 +60,10 @@ int main(void)
     text_draw(&screen, 112, 140, "B2", 2, 0); text_draw(&screen, 112, 164, "B3", 2, 0);
     text_draw(&screen, 8, 200, "GREEN: DIRECTION  RED: FIRE", 2, 0);
     text_draw(&screen, 8, 210, "YELLOW: BUTTON 2  BLUE: BUTTON 3", 2, 0);
-    text_draw(&screen, 8, 230, "ESC: QUIT", 2, 0);
+    text_draw(&screen, 8, 230, "ESC OR HOLD B2 (2 S): QUIT", 2, 0);
     text_draw(&screen, 176, 24, "KEYBOARD", 1, 0);
 
-    while (!key_hit(KEY_ESC)) {
+    while (!key_hit(KEY_ESC) && !joy_quit()) {
         UWORD a = joy_read(0), b = joy_read(1);
         if (a != j0) { draw_port(&screen, 8, 40, a);  j0 = a; }
         if (b != j1) { draw_port(&screen, 8, 128, b); j1 = b; }

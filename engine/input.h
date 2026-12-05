@@ -12,7 +12,19 @@
 #define JOY_FIRE3 0x40          /* 3rd button (pin 5), rare on sticks */
 
 UWORD joy_read(UBYTE port);     /* port 1 = joystick port, 0 = mouse port */
+BOOL  joy_quit(void);           /* button 2 on the joystick port held for 2 s;
+                                   call once per frame, e.g. in the main loop */
 BOOL  mouse_left(void);
+BOOL  mouse_right(void);
+BOOL  mouse_middle(void);
+
+/* mouse position: call mouse_update() once per frame, then read
+   mouse_x / mouse_y (kept inside the box, default the whole screen) and
+   mouse_dx / mouse_dy (movement since the last update, in mouse counts) */
+extern WORD mouse_x, mouse_y, mouse_dx, mouse_dy;
+void  mouse_update(void);
+void  mouse_set(WORD x, WORD y);
+void  mouse_bounds(WORD x0, WORD y0, WORD x1, WORD y1);   /* inclusive */
 BOOL  key_down(UBYTE rawkey);   /* raw key held now */
 BOOL  key_hit(UBYTE rawkey);    /* pressed since the last key_hit() call;
                                    catches taps shorter than a frame */

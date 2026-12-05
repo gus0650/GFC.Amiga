@@ -18,7 +18,76 @@ UWORD joy_read(UBYTE port)
     return r;
 }
 
+BOOL joy_quit(void)
+{
+    static BOOL held;
+    static ULONG since;
+    if (!(joy_read(1) & JOY_FIRE2)) {
+        held = 0;
+        return 0;
+    }
+    if (!held) {
+        held = 1;
+        since = sys_frame_count;
+    }
+    return sys_frame_count - since >= 2UL * sys_frame_rate();
+}
+
 BOOL mouse_left(void) { return !(CIAA_PRA & 0x40); }
+
+static BOOL mouse_pot(UWORD bit)
+{
+    REGW(POTGO) = 0xff00;
+    return !(REGW(POTGOR) & bit);
+}
+
+BOOL mouse_right(void)  { return mouse_pot(0x0400); }   /* DATLY, pin 9 */
+BOOL mouse_middle(void) { return mouse_pot(0x0100); }   /* DATLX, pin 5 */
+
+WORD mouse_x, mouse_y, mouse_dx, mouse_dy;
+static WORD mouse_x0, mouse_y0, mouse_x1 = -1, mouse_y1;
+static UWORD mouse_last;
+static BOOL mouse_started;
+
+static void mouse_clamp(void)
+{
+    if (mouse_x1 < 0)                       /* first use: whole screen */
+        mouse_bounds(0, 0, 319, (WORD)(SCREEN_H - 1));
+    if (mouse_x < mouse_x0) mouse_x = mouse_x0;
+    if (mouse_x > mouse_x1) mouse_x = mouse_x1;
+    if (mouse_y < mouse_y0) mouse_y = mouse_y0;
+    if (mouse_y > mouse_y1) mouse_y = mouse_y1;
+}
+
+void mouse_bounds(WORD x0, WORD y0, WORD x1, WORD y1)
+{
+    mouse_x0 = x0; mouse_y0 = y0; mouse_x1 = x1; mouse_y1 = y1;
+    mouse_clamp();
+}
+
+void mouse_set(WORD x, WORD y)
+{
+    mouse_x = x; mouse_y = y;
+    mouse_clamp();
+}
+
+void mouse_update(void)
+{
+    UWORD d = REGW(JOY0DAT);                /* y counter in the high byte, x in the low byte */
+    if (!mouse_started) {                   /* first call: no jump, start in the middle */
+        mouse_started = 1;
+        mouse_last = d;
+        if (mouse_x1 < 0) mouse_set(160, (WORD)(SCREEN_H / 2));
+        mouse_dx = mouse_dy = 0;
+        return;
+    }
+    mouse_dx = (BYTE)((d & 0xff) - (mouse_last & 0xff));         /* counters wrap at 256 */
+    mouse_dy = (BYTE)((d >> 8) - (mouse_last >> 8));
+    mouse_last = d;
+    mouse_x = (WORD)(mouse_x + mouse_dx);
+    mouse_y = (WORD)(mouse_y + mouse_dy);
+    mouse_clamp();
+}
 
 BOOL key_down(UBYTE rawkey) { return key_state[rawkey & 0x7f]; }
 

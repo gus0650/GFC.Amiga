@@ -8,7 +8,7 @@
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.1"
+#define VERSION "V0.2"
 #define LIST_WORDS (32 + 256 * 4 + 16)
 
 static __chip UWORD lists[2][LIST_WORDS];
@@ -61,14 +61,14 @@ int main(void)
     text_draw(&screen, 8, 16, "OWN LIST, STARTED WITH COP_START", 1, 0);
     text_draw(&screen, 8, 28, "COLOR00 CHANGES ON EVERY LINE", 1, 0);
     text_draw(&screen, 8, 172, "U/D: SPEED  FIRE: FREEZE", 1, 0);
-    text_draw(&screen, 8, 184, "ESC: QUIT", 1, 0);
+    text_draw(&screen, 8, 184, "ESC OR HOLD B2 (2 S): QUIT", 1, 0);
     text_draw(&screen, 8, 52, "SPEED", 1, 0);
 
     build(lists[0], &screen, 0);
     cop_start(lists[0]);
     display_on();
 
-    while (!key_hit(KEY_ESC)) {
+    while (!key_hit(KEY_ESC) && !joy_quit()) {
         UWORD j = joy_read(1);
         if (key_down(KEY_UP))    j |= JOY_UP;
         if (key_down(KEY_DOWN))  j |= JOY_DOWN;
