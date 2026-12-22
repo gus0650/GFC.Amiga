@@ -6,6 +6,8 @@
 #   make run             start WinUAE (built-in AROS ROM), dh0/ as boot drive
 #   make adf             bootable floppy image dist/$(GAME).adf
 #   make hdf             bootable 2 MB hardfile  dist/$(GAME).hdf
+#   make web             web page that plays the HDF from a save state, without
+#                        booting: dist/$(GAME)-web (see docs/web-player.md)
 #   make menu            one bootable hardfile dist/GFCDemos.hdf with every
 #                        example and a menu (00_menu) to start them
 #   make header          regenerate gfc.h from engine/ (needs Python 3)
@@ -23,6 +25,8 @@ EX      ?= 02_vsprites
 GAME    ?= Game
 EXE     ?= game
 XDFTOOL ?= xdftool
+PYTHON  ?= python
+GAME_VERSION ?= 0.1
 CC      := vc
 CFLAGS  := +kick13 -c99 -O2 -cpu=68000 -I.
 EXAMPLES := $(notdir $(wildcard examples/*))
@@ -37,7 +41,7 @@ else
   fix  = $1
 endif
 
-.PHONY: all examples run adf hdf menu header clean
+.PHONY: all examples run adf hdf web menu header clean
 
 all: dh0/game
 
@@ -78,6 +82,9 @@ dist/$(GAME).adf: dh0/game dist/startup-sequence assets/icons/game.info $(DATA_F
 dist/$(GAME).hdf: dh0/game dist/startup-sequence assets/icons/game.info $(DATA_FILES)
 	-$(RM) $(call fix,$@)
 	$(XDFTOOL) $@ create size=2Mi + format $(GAME) ofs $(DISK_CONTENT)
+
+web: dist/$(GAME).hdf
+	$(PYTHON) tools/make_player.py $< --title "$(GAME)" --version $(GAME_VERSION)
 
 FORCE:
 

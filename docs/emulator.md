@@ -2,6 +2,8 @@
 
 How to set up an Amiga 500 in an emulator and start a game from its HDF
 (or ADF). The HDF comes from `make hdf` (see [disk images](disk-images.md)).
+For a web page that starts a game without booting, see the
+[web player](web-player.md).
 
 | Emulator | Runs on | Config in this repo |
 |---|---|---|

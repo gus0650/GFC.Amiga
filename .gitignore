@@ -4,6 +4,8 @@ dist/*
 dh0/*
 !dh0/s/
 *.o
+web/emulator/
+__pycache__/
 
 # Kickstart ROMs must never be committed
 *.rom

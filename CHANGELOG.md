@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Web player: `make web` (or `tools/make_player.py`) turns an HDF into a page
+  that starts the game from a save state, without booting. See
+  `docs/web-player.md`.
 - `docs/emulator.md`: how to set up an emulator and start a game, with a
   vAmigaWeb config (`vamiga/GFC-A500.zip`).
 - `DATA_PATH()` is now `data/` instead of `PROGDIR:data/`, so loading no
