@@ -3,14 +3,14 @@
    Button 2 held for 2 s (or ESC) in a demo brings you back here; ESC in the menu goes to the shell.
    The menu gives the machine back to the OS (sys_exit), runs the demo as
    a normal program with dos.library Execute(), then takes over again.
-   The demos sit next to the menu in the same drawer and share its data
+   The demos sit next to the menu on the disk and share its data
    drawer. Built with "make menu".
    The list itself is the library's menu_run(): see docs/api.md. */
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
 #define VERSION "V0.5"
-#define DRAWER "GFCDemos:GFCDemos/"
+#define DRAWER "GFCDemos:"
 
 #ifdef __VBCC__
 LONG menu_Execute(__reg("a6") void *, __reg("d1") const char *cmd,

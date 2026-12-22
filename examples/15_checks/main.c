@@ -50,8 +50,8 @@ int main(void)
 
     /* --- checks that need the OS: before sys_init --- */
     for (i = 0; i < 100; i++) save[i] = (UBYTE)i;
-    size_ok = file_save("PROGDIR:size.tmp", save, 100) && file_size("PROGDIR:size.tmp") == 100
-              && file_size("PROGDIR:does-not-exist") == -1;
+    size_ok = file_save("size.tmp", save, 100) && file_size("size.tmp") == 100
+              && file_size("does-not-exist") == -1;
     pal_ok = iff_load_palette(DATA_PATH("pal.iff"), pal, &npal) && npal == 16;
 
     if (!sys_init()) return 20;

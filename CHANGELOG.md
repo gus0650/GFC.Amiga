@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- `DATA_PATH()` is now `data/` instead of `PROGDIR:data/`, so loading no
+  longer needs Kickstart 2.0. File names are relative to the current
+  directory. The ADF/HDF images and the demo menu disk therefore hold the
+  program and its `data` drawer in the root, without a game drawer.
 - `menu`: ready-made menu (`menu_run`, or `menu_start` / `menu_draw` /
   `menu_step` inside your own loop): joystick or cursor keys, scrolling,
   optional numbers, cancel with ESC or `joy_quit()`. `00_menu` uses it.
@@ -46,7 +50,7 @@
 - Testing is done against the AROS ROM only. `make run` uses WinUAE's
   built-in AROS ROM, so no Kickstart file is needed.
 - Loading and saving from disk: `file_load`, `file_read`, `file_save`,
-  `file_size`, `DATA_PATH()` (PROGDIR:data/). Works during the game: the
+  `file_size`, `DATA_PATH()`. Works during the game: the
   machine is handed back to the OS for each call.
 - `iff_load`: IFF ILBM pictures with palette (uncompressed / ByteRun1).
 - `tilemap_load` (raw maps, one byte per tile) and `tiles_from_sheet`.

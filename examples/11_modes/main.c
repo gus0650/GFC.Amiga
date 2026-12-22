@@ -1,6 +1,6 @@
 /* 11_modes - 6-plane modes. First Extra Half-Brite: 64 colour bars drawn
    in code (32 palette colours + their half-bright copies). Fire switches
-   to a HAM picture loaded from PROGDIR:data/ham.iff; its CAMG chunk makes
+   to a HAM picture loaded from data/ham.iff; its CAMG chunk makes
    display_init choose HAM by itself.
    Fire: switch.  ESC or left mouse button: quit. */
 #define GFC_IMPLEMENTATION

@@ -181,9 +181,11 @@ LONG  file_read(const char *name, void *buf, ULONG max);
 BOOL  file_save(const char *name, const void *data, ULONG size);
 
 /* Data files live in a "data" drawer next to the program:
-   iff_load(DATA_PATH("tiles.iff"), ...). PROGDIR: needs AROS or
-   Kickstart 2.0+. */
-#define DATA_PATH(f) "PROGDIR:data/" f
+   iff_load(DATA_PATH("tiles.iff"), ...). All file names are relative to the
+   current directory. That is the program's own drawer when it is started
+   from its icon or by the startup-sequence of the ADF/HDF images; in the
+   shell, cd there first. Works on every Kickstart (PROGDIR: needs 2.0). */
+#define DATA_PATH(f) "data/" f
 #endif
 
 /* ---- copper.h ---- */

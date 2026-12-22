@@ -328,15 +328,19 @@ then repeats its loop part (or the whole sound if it has none) until
 ## file – loading and saving
 
 ```c
-#define DATA_PATH(f)   /* "PROGDIR:data/" f */
+#define DATA_PATH(f)   /* "data/" f */
 LONG  file_size(const char *name);
 void *file_load(const char *name, ULONG *size, UWORD where);
 LONG  file_read(const char *name, void *buf, ULONG max);
 BOOL  file_save(const char *name, const void *data, ULONG size);
 ```
 Files are read and written with AmigaDOS. Data files go in a `data`
-drawer next to the program: `DATA_PATH("tiles.iff")`. `PROGDIR:` needs
-AROS or Kickstart 2.0+.
+drawer next to the program: `DATA_PATH("tiles.iff")`.
+
+File names are relative to the current directory. That is the program's own
+drawer when it is started from its icon or by the startup-sequence of the
+ADF/HDF images. In the shell, `cd` to the drawer first. `PROGDIR:` isn't
+used, because Kickstart 1.3 doesn't have it.
 
 - `file_load` puts the whole file in new memory (`MEM_ANY` or `MEM_CHIP`).
   Free it with `sys_free()`, or leave it to `sys_exit()`.

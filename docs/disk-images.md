@@ -9,20 +9,23 @@ A game built with GFC.Amiga ships as two images:
 Both have the same content:
 
 ```
-s/startup-sequence     starts the game: <GAME>/<EXE>
-<GAME>/                drawer named after the game
-<GAME>/<EXE>           the program
-<GAME>/<EXE>.info      its Workbench icon
-<GAME>/data/           data files (if examples/<EX>/data/ exists)
+s/startup-sequence     starts the game: <EXE>
+<EXE>                  the program
+<EXE>.info             its Workbench icon
+data/                  data files (if examples/<EX>/data/ exists)
 ```
 
 Everything in `examples/<EX>/data/` is copied into the `data` drawer; the
-game reads it as `PROGDIR:data/<name>`. Save files written with
-`file_save("PROGDIR:...")` end up in the game drawer. On a floppy that
+game reads it as `data/<name>`. Save files written with
+`file_save("save.dat", ...)` end up next to the program. On a floppy that
 only works if the disk isn't write-protected.
 
+The program sits in the root because that is the current directory after
+booting. So its relative file names work on every Kickstart.
+
 Booting either image starts the game directly. The game can also be
-started from the shell, or from Workbench by its icon.
+started from Workbench by its icon, or from the shell after `cd` to its
+drawer.
 
 ## Building
 
@@ -33,7 +36,7 @@ make adf EX=03_tilemap GAME=Tilemap        # dist/Tilemap.adf
 make hdf EX=03_tilemap GAME=Tilemap        # dist/Tilemap.hdf
 ```
 
-- `GAME` – volume and drawer name (default `Game`). No spaces.
+- `GAME` – volume name (default `Game`). No spaces.
 - `EXE`  – program name on the disk (default `game`).
 - `EX`   – which program to build (an example now; your game later).
 
@@ -46,7 +49,7 @@ make menu                                  # dist/GFCDemos.hdf
 Builds every example plus `00_menu` into one bootable hardfile. It boots
 into the menu: joystick or cursor keys choose, fire or RETURN starts the
 demo, ESC in a demo comes back to the menu, ESC in the menu goes to the
-shell. All programs sit in the drawer `GFCDemos` and share one `data`
+shell. All programs sit in the root and share one `data`
 drawer; data files with the same name in several examples must be the
 same file.
 
@@ -58,6 +61,4 @@ to change the icon.
 
 ## Notes
 
-- There is no drawer icon, so in Workbench the drawer only shows with
-  "Show all files". Ask if you want one.
 - WHDLoad isn't supported yet.

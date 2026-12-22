@@ -1,4 +1,4 @@
-/* 09_sounds - IFF 8SVX sounds loaded from PROGDIR:data/.
+/* 09_sounds - IFF 8SVX sounds loaded from data/.
    laser.iff: one-shot, uncompressed. engine.iff: one-shot part + loop
    part, half volume. boom.iff: Fibonacci-delta compressed.
    The screen lists what was loaded (lengths in words) and a checksum of

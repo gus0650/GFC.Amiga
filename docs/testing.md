@@ -17,7 +17,7 @@ Amiga 500: 68000, OCS, 512 KB chip + 512 KB slow RAM, PAL.
 6. `06_files` from its ADF and its HDF: level 1 appears (loaded from disk),
    key 2 loads level 2, S saves (green flash), 1 loads level 1, L brings
    back level 2 at the saved position. After the HDF run, `save.dat` must
-   be in the game drawer (`xdftool Files.hdf list`).
+   be next to the program (`xdftool Files.hdf list`).
 7. Build the ADF and HDF (`make adf hdf`) and boot each one on its own,
    the ADF as the only floppy and the HDF as the only hard drive. The
    game must start by itself and quit back to the shell.

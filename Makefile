@@ -12,8 +12,8 @@
 #   make clean
 #
 # ADF/HDF need xdftool from amitools (pip install amitools). Both images
-# hold s/startup-sequence (starts the game) and a drawer $(GAME) with the
-# program $(EXE) and its icon. Example: make adf EX=03_tilemap GAME=Tilemap
+# hold s/startup-sequence (starts the game), the program $(EXE), its icon and
+# the data drawer, all in the root. Example: make adf EX=03_tilemap GAME=Tilemap
 #
 # Needs: VBCC environment variable set, vc/vbccm68k/vasmm68k_mot/vlink on PATH.
 # For "make run": WINUAE = path to winuae64.exe. WinUAE's built-in AROS
@@ -54,21 +54,22 @@ run: dh0/game
 	  -s "filesystem2=rw,DH0:game:$(CURDIR)/dh0,0"
 
 # --- disk images ----------------------------------------------------------
-# Both get the same content: s/startup-sequence, $(GAME)/$(EXE) + icon.
+# Both get the same content: s/startup-sequence, $(EXE) + icon.
 # Files in examples/$(EX)/data/ go into a "data" drawer next to the program
-# (the game reads them as PROGDIR:data/<name>).
+# (the game reads them as data/<name>). The program sits in the root because
+# that is the current directory after booting.
 DATA_FILES   = $(wildcard examples/$(EX)/data/*)
-DATA_CONTENT = $(if $(DATA_FILES),+ makedir $(GAME)/data \
-  $(foreach f,$(DATA_FILES),+ write $(f) $(GAME)/data/$(notdir $(f))))
+DATA_CONTENT = $(if $(DATA_FILES),+ makedir data \
+  $(foreach f,$(DATA_FILES),+ write $(f) data/$(notdir $(f))))
 DISK_CONTENT = + makedir s + write dist/startup-sequence s/startup-sequence \
-  + makedir $(GAME) + write dh0/game $(GAME)/$(EXE) \
-  + write assets/icons/game.info $(GAME)/$(EXE).info $(DATA_CONTENT)
+  + write dh0/game $(EXE) + write assets/icons/game.info $(EXE).info \
+  $(DATA_CONTENT)
 
 adf: dist/$(GAME).adf
 hdf: dist/$(GAME).hdf
 
 dist/startup-sequence: FORCE
-	$(file >$@,$(GAME)/$(EXE))
+	$(file >$@,$(EXE))
 
 dist/$(GAME).adf: dh0/game dist/startup-sequence assets/icons/game.info $(DATA_FILES)
 	-$(RM) $(call fix,$@)
@@ -88,7 +89,7 @@ clean:
 	-$(RM) $(call fix,dist/*.adf dist/*.hdf dist/startup-sequence)
 
 # --- all examples on one hardfile, started from a menu -----------------
-# Drawer GFCDemos holds the menu, every example and one shared data drawer
+# The root holds the menu, every example and one shared data drawer
 # (files with the same name in several examples are the same file).
 MENU_DEMOS = $(filter-out 00_menu,$(EXAMPLES))
 MENU_DATA  = $(sort $(notdir $(wildcard examples/*/data/*)))
@@ -96,12 +97,12 @@ MENU_DATA  = $(sort $(notdir $(wildcard examples/*/data/*)))
 menu: dist/GFCDemos.hdf
 
 dist/menu-startup: FORCE
-	$(file >$@,GFCDemos/menu)
+	$(file >$@,menu)
 
 dist/GFCDemos.hdf: examples dist/menu-startup assets/icons/game.info
 	-$(RM) $(call fix,$@)
 	$(XDFTOOL) $@ create size=2Mi + format GFCDemos ofs + makedir s \
-	  + write dist/menu-startup s/startup-sequence + makedir GFCDemos \
-	  + write dh0/00_menu GFCDemos/menu + write assets/icons/game.info GFCDemos/menu.info \
-	  $(foreach d,$(MENU_DEMOS),+ write dh0/$(d) GFCDemos/$(d)) + makedir GFCDemos/data \
-	  $(foreach f,$(MENU_DATA),+ write $(firstword $(wildcard examples/*/data/$(f))) GFCDemos/data/$(f))
+	  + write dist/menu-startup s/startup-sequence \
+	  + write dh0/00_menu menu + write assets/icons/game.info menu.info \
+	  $(foreach d,$(MENU_DEMOS),+ write dh0/$(d) $(d)) + makedir data \
+	  $(foreach f,$(MENU_DATA),+ write $(firstword $(wildcard examples/*/data/$(f))) data/$(f))

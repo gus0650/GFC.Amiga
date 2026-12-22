@@ -1,5 +1,5 @@
 /* 06_files - loading and saving from disk.
-   Loads an IFF tile sheet and a raw tile map from PROGDIR:data/, can load
+   Loads an IFF tile sheet and a raw tile map from data/, can load
    another level during the game, and saves/restores the player state.
 
    Joystick: run and jump. Coins: collect them.
@@ -14,7 +14,7 @@
 #define WORLD_W (MAP_W * TILE_SIZE)
 #define T_COIN 2
 #define SOLID 3                 /* tiles >= 3 are solid */
-#define SAVE_FILE "PROGDIR:save.dat"
+#define SAVE_FILE "save.dat"
 
 typedef struct {                /* what S writes and L reads back */
     UBYTE magic[4];             /* "SAV1" */
