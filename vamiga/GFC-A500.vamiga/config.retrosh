@@ -1,0 +1,17 @@
+# GFC.Amiga - Amiga 500 for vAmiga / vAmigaWeb
+# 68000, OCS, PAL, 512 KB chip + 512 KB slow RAM.
+# The 2 MB fast RAM is only there for the AROS ROM, which needs about
+# 900 KB for itself. With a real Kickstart, set FAST_RAM to 0.
+# No ROM inside: the emulator keeps the ROM you installed.
+
+try amiga set VIDEO_FORMAT PAL
+try agnus set REVISION OCS
+try denise set REVISION OCS
+try motherboard set MODEL A500
+try cpu set REVISION 68000
+try cpu set OVERCLOCKING 0
+try blitter set ACCURACY 2
+
+try mem set CHIP_RAM 512
+try mem set SLOW_RAM 512
+try mem set FAST_RAM 2048

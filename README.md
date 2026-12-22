@@ -101,6 +101,7 @@ HDF: `make adf EX=06_files GAME=Files`. `make EX=03_tilemap run` builds one and 
 - [API reference](docs/api.md)
 - [Hardware notes and limits](docs/hardware-notes.md)
 - [Using it in the Retro Game Coders IDE](docs/retrocoding-ide.md)
+- [Running a game in an emulator](docs/emulator.md): vAmigaWeb and WinUAE
 - [ADF and HDF images](docs/disk-images.md)
 - [Testing](docs/testing.md)
 - [Changing the library](docs/developing.md)
@@ -113,6 +114,7 @@ engine/          library sources, one module per file
 examples/        example programs
 tools/           amalgamate.py builds gfc.h
 uae/a500.uae     WinUAE config (no ROM inside)
+vamiga/          vAmigaWeb config (no ROM inside)
 dh0/             emulated hard drive: build output + s/startup-sequence
 dist/            built ADF / HDF images
 assets/icons/    the default Workbench icon

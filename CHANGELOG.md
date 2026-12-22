@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- `docs/emulator.md`: how to set up an emulator and start a game, with a
+  vAmigaWeb config (`vamiga/GFC-A500.zip`).
 - `DATA_PATH()` is now `data/` instead of `PROGDIR:data/`, so loading no
   longer needs Kickstart 2.0. File names are relative to the current
   directory. The ADF/HDF images and the demo menu disk therefore hold the
