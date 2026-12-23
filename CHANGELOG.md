@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Faster drawing: addresses are calculated with `mul16()` (one `mulu.w`)
+  instead of 32 bit multiplications. Used by the blitter, display, text and
+  particle functions; results are unchanged.
 - Web player: `make web` (or `tools/make_player.py`) turns an HDF into a page
   that starts the game from a save state, without booting. See
   `docs/web-player.md`.

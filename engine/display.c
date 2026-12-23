@@ -21,7 +21,7 @@ void bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth)
 
 UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane)
 {
-    return bm->data + (ULONG)y * bm->bpr * bm->depth + (ULONG)plane * bm->bpr;
+    return bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + mul16(plane, bm->bpr);
 }
 
 void bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color)
@@ -127,7 +127,7 @@ static void display_set(UWORD pf, const Bitmap *bm, UWORD x, UWORD y)
         word  = x >> 4;
     }
 
-    p = (ULONG)bm->data + (ULONG)y * bm->bpr * bm->depth + word * 2;
+    p = (ULONG)bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + word * 2;
     if (pf == 0) {
         disp_con1 = (UWORD)(delay | (delay << 4));
         cop_mod[0] = cop_mod[2] = (UWORD)(bm->bpr * bm->depth - fetch);

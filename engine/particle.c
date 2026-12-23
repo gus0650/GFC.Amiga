@@ -105,7 +105,7 @@ void part_draw(ParticleSys *ps, Bitmap *bm, UWORD buf)
             continue;
         }
         c = ps->ramp[(ULONG)(q->life0 - q->life) * ps->nramp / q->life0];
-        b = bm->data + (ULONG)y * row + (x >> 3);
+        b = bm->data + mul16(y, row) + (x >> 3);
         bit = (UBYTE)(0x80 >> (x & 7));
         q->at[buf] = (ULONG)(b - bm->data) + 1;
         q->bit[buf] = bit;

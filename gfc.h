@@ -113,6 +113,16 @@ typedef int            BOOL;
 extern UWORD display_height;
 #define SCREEN_H display_height
 
+/* 16 x 16 = 32 bit, one 68000 instruction. For addresses use this instead of
+   (ULONG)a * b: the 68000 has no 32 bit multiplication, vbcc builds it from
+   three of these plus additions. */
+#ifdef __VBCC__
+ULONG __mul16(__reg("d0") UWORD a, __reg("d1") UWORD b) = "\tmulu.w\td1,d0";
+#define mul16(a, b) __mul16((UWORD)(a), (UWORD)(b))
+#else
+#define mul16(a, b) ((ULONG)(UWORD)(a) * (UWORD)(b))
+#endif
+
 #endif
 
 /* ---- sys.h ---- */
@@ -1183,7 +1193,7 @@ void bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth)
 
 UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane)
 {
-    return bm->data + (ULONG)y * bm->bpr * bm->depth + (ULONG)plane * bm->bpr;
+    return bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + mul16(plane, bm->bpr);
 }
 
 void bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color)
@@ -1289,7 +1299,7 @@ static void display_set(UWORD pf, const Bitmap *bm, UWORD x, UWORD y)
         word  = x >> 4;
     }
 
-    p = (ULONG)bm->data + (ULONG)y * bm->bpr * bm->depth + word * 2;
+    p = (ULONG)bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + word * 2;
     if (pf == 0) {
         disp_con1 = (UWORD)(delay | (delay << 4));
         cop_mod[0] = cop_mod[2] = (UWORD)(bm->bpr * bm->depth - fetch);
@@ -1571,7 +1581,7 @@ void blit_wait(void)
 
 static UBYTE *bm_addr(const Bitmap *bm, UWORD x, UWORD y)
 {
-    return bm->data + (ULONG)y * bm->bpr * bm->depth + ((x >> 4) << 1);
+    return bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + ((x >> 4) << 1);
 }
 
 void blit_clear(Bitmap *dst, UWORD x, UWORD y, UWORD w, UWORD h)
@@ -2093,8 +2103,8 @@ static void text_char(Bitmap *bm, UWORD x, UWORD y, char c, UBYTE fg, UBYTE bg)
 {
     const UBYTE *gl = text_glyph(c);
     UWORD row, p, rows = 8;
-    ULONG stride = (ULONG)bm->bpr * bm->depth;
-    UBYTE *base = bm->data + (ULONG)y * stride + (x >> 3);
+    ULONG stride = mul16(bm->bpr, bm->depth);
+    UBYTE *base = bm->data + mul16(y, stride) + (x >> 3);
 
     if (y + rows > bm->h) rows = (UWORD)(bm->h - y);
     for (row = 0; row < rows; row++, base += stride) {
@@ -2242,7 +2252,7 @@ void part_draw(ParticleSys *ps, Bitmap *bm, UWORD buf)
             continue;
         }
         c = ps->ramp[(ULONG)(q->life0 - q->life) * ps->nramp / q->life0];
-        b = bm->data + (ULONG)y * row + (x >> 3);
+        b = bm->data + mul16(y, row) + (x >> 3);
         bit = (UBYTE)(0x80 >> (x & 7));
         q->at[buf] = (ULONG)(b - bm->data) + 1;
         q->bit[buf] = bit;

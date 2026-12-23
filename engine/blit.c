@@ -9,7 +9,7 @@ void blit_wait(void)
 
 static UBYTE *bm_addr(const Bitmap *bm, UWORD x, UWORD y)
 {
-    return bm->data + (ULONG)y * bm->bpr * bm->depth + ((x >> 4) << 1);
+    return bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + ((x >> 4) << 1);
 }
 
 void blit_clear(Bitmap *dst, UWORD x, UWORD y, UWORD w, UWORD h)

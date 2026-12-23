@@ -81,8 +81,8 @@ static void text_char(Bitmap *bm, UWORD x, UWORD y, char c, UBYTE fg, UBYTE bg)
 {
     const UBYTE *gl = text_glyph(c);
     UWORD row, p, rows = 8;
-    ULONG stride = (ULONG)bm->bpr * bm->depth;
-    UBYTE *base = bm->data + (ULONG)y * stride + (x >> 3);
+    ULONG stride = mul16(bm->bpr, bm->depth);
+    UBYTE *base = bm->data + mul16(y, stride) + (x >> 3);
 
     if (y + rows > bm->h) rows = (UWORD)(bm->h - y);
     for (row = 0; row < rows; row++, base += stride) {

@@ -99,4 +99,14 @@ typedef int            BOOL;
 extern UWORD display_height;
 #define SCREEN_H display_height
 
+/* 16 x 16 = 32 bit, one 68000 instruction. For addresses use this instead of
+   (ULONG)a * b: the 68000 has no 32 bit multiplication, vbcc builds it from
+   three of these plus additions. */
+#ifdef __VBCC__
+ULONG __mul16(__reg("d0") UWORD a, __reg("d1") UWORD b) = "\tmulu.w\td1,d0";
+#define mul16(a, b) __mul16((UWORD)(a), (UWORD)(b))
+#else
+#define mul16(a, b) ((ULONG)(UWORD)(a) * (UWORD)(b))
+#endif
+
 #endif
