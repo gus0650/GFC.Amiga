@@ -32,6 +32,13 @@ void cop_end(void)
     *cp++ = 0xfffe;
 }
 
+void cop_jump(const UWORD *list)
+{
+    cop_move(COP2LC, (UWORD)((ULONG)list >> 16));
+    cop_move(COP2LC + 2, (UWORD)(ULONG)list);
+    cop_move(COPJMP2, 0);
+}
+
 UWORD *cop_pos(void) { return cp; }
 
 void cop_start(UWORD *list)

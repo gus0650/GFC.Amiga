@@ -29,9 +29,31 @@ static ULONG alloc_size[SYS_MAX_ALLOCS];
 #define SYS_ISR
 #endif
 
+/* CIA-A serial register: holds the last key code until the next one comes */
+#define KBD_SDR (*(volatile UBYTE *)0xbfec01)
+static UBYTE kbd_last;
+
+static void kbd_code(UBYTE raw)
+{
+    UBYTE code = (UBYTE)~raw;
+
+    kbd_last = raw;
+    code = (UBYTE)((code >> 1) | (code << 7));   /* bit 7 = key released */
+    key_state[code & 0x7f] = (UBYTE)!(code & 0x80);
+    if (!(code & 0x80))
+        key_pressed[code & 0x7f] = 1;    /* latched: short taps aren't lost */
+}
+
 static SYS_ISR int vbl_server(void)
 {
+    UBYTE raw = KBD_SDR;
+
     sys_frame_count++;
+    /* On Kickstart 3.1 kbd_server does not see every key: some are handled
+       (and acknowledged) by the OS. Their code is still in the register, and
+       two codes in a row are never equal. */
+    if (raw != kbd_last)
+        kbd_code(raw);
     if (sys_vbl_hook)
         sys_vbl_hook();
     return 0;
@@ -40,19 +62,13 @@ static SYS_ISR int vbl_server(void)
 static SYS_ISR int kbd_server(void)
 {
     volatile UBYTE *icr = (volatile UBYTE *)0xbfed01;
-    volatile UBYTE *sdr = (volatile UBYTE *)0xbfec01;
     volatile UBYTE *cra = (volatile UBYTE *)0xbfee01;
-    UBYTE code, v, nv, n = 3;
+    UBYTE v, nv, n = 3;
 
     if (!(*icr & 0x08))                   /* reading ICR clears it */
         return 0;
-    code = *sdr;
+    kbd_code(KBD_SDR);
     *cra |= 0x40;                         /* handshake: SP as output, low */
-    code = (UBYTE)~code;
-    code = (UBYTE)((code >> 1) | (code << 7));   /* bit 7 = key released */
-    key_state[code & 0x7f] = (UBYTE)!(code & 0x80);
-    if (!(code & 0x80))
-        key_pressed[code & 0x7f] = 1;    /* latched: short taps aren't lost */
 
     v = (UBYTE)(REGW(VHPOSR) >> 8);       /* hold ~3 raster lines (85 us) */
     while (n) {
@@ -88,6 +104,7 @@ BOOL sys_init(void)
     vbl_int.code = (void *)vbl_server;
     kbd_int.type = 2; kbd_int.pri = 127; kbd_int.name = "gfc kbd";
     kbd_int.code = (void *)kbd_server;
+    kbd_last = KBD_SDR;
     __os_AddIntServer(sysbase, INTB_VERTB, &vbl_int);
     __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);
 
@@ -137,6 +154,7 @@ void sys_os_pause(void)
     REGW(DMACON) = DMAF_DISK;
     for (i = 0; i < 128; i++)             /* keys may have changed meanwhile */
         key_state[i] = key_pressed[i] = 0;
+    kbd_last = KBD_SDR;
     __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);
     resumed = 0;
 }

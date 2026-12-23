@@ -24,6 +24,7 @@ project and in single-file environments such as the
 | `blit` | Blitter clear and copy, masked bobs at any x, background restore |
 | `sprite` | **Virtual sprites + multiplexer**: any number of 16-px, 3-colour vsprites spread over the 8 hardware sprites |
 | `collide` | Rectangle tests, **pixel-exact vsprite collisions**, hardware collision register |
+| `aga` | AGA only: 24-bit copper colours, hardware sprites 64 pixels wide |
 | `tilemap` | **16×16 tile maps** drawn with the blitter, tile lookup and solid-tile collision |
 | `scroll` | Horizontal scrolling over maps of any width, single or double buffered |
 | `text` | Built-in 8×8 font: text and numbers into any bitmap |

@@ -52,7 +52,9 @@ typedef int            BOOL;
 #define BLTDMOD  0x066
 #define BLTADAT  0x074
 #define COP1LC   0x080
+#define COP2LC   0x084
 #define COPJMP1  0x088
+#define COPJMP2  0x08a
 #define DIWSTRT  0x08e
 #define DIWSTOP  0x090
 #define DDFSTRT  0x092

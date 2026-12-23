@@ -66,7 +66,9 @@ typedef int            BOOL;
 #define BLTDMOD  0x066
 #define BLTADAT  0x074
 #define COP1LC   0x080
+#define COP2LC   0x084
 #define COPJMP1  0x088
+#define COPJMP2  0x08a
 #define DIWSTRT  0x08e
 #define DIWSTOP  0x090
 #define DDFSTRT  0x092
@@ -208,6 +210,7 @@ void   cop_begin(UWORD *chipbuf);          /* start writing at chipbuf */
 void   cop_move(UWORD reg, UWORD val);     /* MOVE val -> custom register */
 void   cop_wait(UWORD y, UWORD x);         /* WAIT for raster y (0..312), x (0..226) */
 void   cop_end(void);                      /* end of list */
+void   cop_jump(const UWORD *list);        /* go on in another list, instead of cop_end() */
 UWORD *cop_pos(void);                      /* current write position */
 void   cop_start(UWORD *list);             /* point COP1LC at list, enable copper DMA */
 
@@ -732,6 +735,42 @@ void menu_draw(Bitmap *bm, const Menu *m, const MenuState *st);
 WORD menu_step(Bitmap *bm, const Menu *m, MenuState *st);
 #endif
 
+/* ---- aga.h ---- */
+/* aga.h - extras of the AGA chips (A1200, A4000): 24-bit colours in the
+   copper list and hardware sprites 64 pixels wide. Everything else in the
+   library also runs on AGA without this. */
+#ifndef AGA_H
+#define AGA_H
+
+
+BOOL aga_present(void);          /* works before sys_init() */
+
+/* Call after sys_init() and before the other functions. From then on all
+   hardware sprites are 64 pixels wide: use only aga_spr_...(), not sprite.h
+   (vsprites) or display_set_sprite_ptr(). */
+void aga_init(void);
+
+/* Copper: set count colours from register first on to 24-bit values 0xRRGGBB.
+   Takes count * 4 + 4 words of the list. first + count: up to 32. */
+void aga_cop_colors(UWORD first, const ULONG *rgb, UWORD count);
+
+/* A sprite of 64 x h pixels with 3 colours. bm is its picture, 64 pixels wide
+   with 2 planes: draw into it with text_draw() and so on, also while it is
+   shown. Channel n uses the colours 16 + n / 2 * 4 + (1 to 3). */
+typedef struct {
+    UWORD *data;
+    Bitmap bm;
+} AgaSprite;
+
+BOOL aga_spr_init(AgaSprite *s, UWORD h);           /* takes chip RAM; 0 = none left */
+void aga_spr_pos(AgaSprite *s, WORD x, WORD y);     /* on the screen */
+void aga_spr_show(UWORD channel, const AgaSprite *s);    /* NULL = off */
+
+/* All 8 channels off. Also call it after every display_init...(). */
+void aga_spr_clear(void);
+
+#endif
+
 #endif /* GFC_H */
 
 #if defined(GFC_IMPLEMENTATION) && !defined(GFC_IMPLEMENTED)
@@ -841,9 +880,31 @@ static ULONG alloc_size[SYS_MAX_ALLOCS];
 #define SYS_ISR
 #endif
 
+/* CIA-A serial register: holds the last key code until the next one comes */
+#define KBD_SDR (*(volatile UBYTE *)0xbfec01)
+static UBYTE kbd_last;
+
+static void kbd_code(UBYTE raw)
+{
+    UBYTE code = (UBYTE)~raw;
+
+    kbd_last = raw;
+    code = (UBYTE)((code >> 1) | (code << 7));   /* bit 7 = key released */
+    key_state[code & 0x7f] = (UBYTE)!(code & 0x80);
+    if (!(code & 0x80))
+        key_pressed[code & 0x7f] = 1;    /* latched: short taps aren't lost */
+}
+
 static SYS_ISR int vbl_server(void)
 {
+    UBYTE raw = KBD_SDR;
+
     sys_frame_count++;
+    /* On Kickstart 3.1 kbd_server does not see every key: some are handled
+       (and acknowledged) by the OS. Their code is still in the register, and
+       two codes in a row are never equal. */
+    if (raw != kbd_last)
+        kbd_code(raw);
     if (sys_vbl_hook)
         sys_vbl_hook();
     return 0;
@@ -852,19 +913,13 @@ static SYS_ISR int vbl_server(void)
 static SYS_ISR int kbd_server(void)
 {
     volatile UBYTE *icr = (volatile UBYTE *)0xbfed01;
-    volatile UBYTE *sdr = (volatile UBYTE *)0xbfec01;
     volatile UBYTE *cra = (volatile UBYTE *)0xbfee01;
-    UBYTE code, v, nv, n = 3;
+    UBYTE v, nv, n = 3;
 
     if (!(*icr & 0x08))                   /* reading ICR clears it */
         return 0;
-    code = *sdr;
+    kbd_code(KBD_SDR);
     *cra |= 0x40;                         /* handshake: SP as output, low */
-    code = (UBYTE)~code;
-    code = (UBYTE)((code >> 1) | (code << 7));   /* bit 7 = key released */
-    key_state[code & 0x7f] = (UBYTE)!(code & 0x80);
-    if (!(code & 0x80))
-        key_pressed[code & 0x7f] = 1;    /* latched: short taps aren't lost */
 
     v = (UBYTE)(REGW(VHPOSR) >> 8);       /* hold ~3 raster lines (85 us) */
     while (n) {
@@ -900,6 +955,7 @@ BOOL sys_init(void)
     vbl_int.code = (void *)vbl_server;
     kbd_int.type = 2; kbd_int.pri = 127; kbd_int.name = "gfc kbd";
     kbd_int.code = (void *)kbd_server;
+    kbd_last = KBD_SDR;
     __os_AddIntServer(sysbase, INTB_VERTB, &vbl_int);
     __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);
 
@@ -949,6 +1005,7 @@ void sys_os_pause(void)
     REGW(DMACON) = DMAF_DISK;
     for (i = 0; i < 128; i++)             /* keys may have changed meanwhile */
         key_state[i] = key_pressed[i] = 0;
+    kbd_last = KBD_SDR;
     __os_AddIntServer(sysbase, INTB_PORTS, &kbd_int);
     resumed = 0;
 }
@@ -1180,6 +1237,13 @@ void cop_end(void)
 {
     *cp++ = 0xffff;
     *cp++ = 0xfffe;
+}
+
+void cop_jump(const UWORD *list)
+{
+    cop_move(COP2LC, (UWORD)((ULONG)list >> 16));
+    cop_move(COP2LC + 2, (UWORD)(ULONG)list);
+    cop_move(COPJMP2, 0);
 }
 
 UWORD *cop_pos(void) { return cp; }
@@ -2650,6 +2714,77 @@ void sound_loop(UBYTE ch, const Sound *s)
                    s->data + (ULONG)s->loop_start * 2, s->loop_len);
     else
         aud_start2(ch, s->data, s->len, s->period, s->volume, NULL, 0);
+}
+
+/* ---- aga.c ---- */
+#define DENISEID 0x07c
+#define BPLCON3  0x106
+#define BPLCON4  0x10c
+#define FMODE    0x1fc
+
+#define CON3_NORMAL 0x0c00       /* playfield 2 uses the colours from 8 on */
+#define CON3_LOW    0x0e00       /* colour writes set the low 4 bits */
+
+/* A sprite starts with 2 x 8 bytes of position, then every line has 8 bytes
+   per plane, like an interleaved bitmap. It ends with 2 x 8 bytes of 0. */
+#define SPR_HEAD 8               /* in words */
+#define SPR_LINE 8
+
+static __chip UWORD spr_empty[SPR_HEAD + 3];   /* + 3: it must start at a multiple of 8 bytes */
+
+BOOL aga_present(void)
+{
+    return (REGW(DENISEID) & 0xff) == 0xf8;
+}
+
+void aga_init(void)
+{
+    REGW(FMODE)   = 0x000c;      /* sprites 64 pixels wide, bitplanes as on OCS */
+    REGW(BPLCON3) = CON3_NORMAL;
+    REGW(BPLCON4) = 0x0011;      /* sprites use the colours from 16 on */
+}
+
+void aga_cop_colors(UWORD first, const ULONG *rgb, UWORD count)
+{
+    UWORD i;
+
+    /* The high 4 bits of red, green and blue first, that also sets the low ones */
+    for (i = 0; i < count; i++)
+        cop_move((UWORD)(COLOR00 + (first + i) * 2),
+                 (UWORD)(((rgb[i] >> 12) & 0xf00) | ((rgb[i] >> 8) & 0x0f0) | ((rgb[i] >> 4) & 0x00f)));
+    cop_move(BPLCON3, CON3_LOW);
+    for (i = 0; i < count; i++)
+        cop_move((UWORD)(COLOR00 + (first + i) * 2),
+                 (UWORD)(((rgb[i] >> 8) & 0xf00) | ((rgb[i] >> 4) & 0x0f0) | (rgb[i] & 0x00f)));
+    cop_move(BPLCON3, CON3_NORMAL);
+}
+
+BOOL aga_spr_init(AgaSprite *s, UWORD h)
+{
+    s->data = (UWORD *)sys_alloc_chip((2 * SPR_HEAD + (ULONG)h * SPR_LINE) * 2);
+    if (!s->data) return 0;
+    bm_init(&s->bm, s->data + SPR_HEAD, 64, h, 2);
+    return 1;
+}
+
+void aga_spr_pos(AgaSprite *s, WORD x, WORD y)
+{
+    UWORD hstart = (UWORD)(x + 128), vstart = (UWORD)(y + 0x2c);
+    UWORD vstop = (UWORD)(vstart + s->bm.h);
+
+    s->data[0] = (UWORD)((vstart << 8) | ((hstart >> 1) & 0xff));
+    s->data[4] = (UWORD)((vstop << 8) | ((vstart >> 6) & 4) | ((vstop >> 7) & 2) | (hstart & 1));
+}
+
+void aga_spr_show(UWORD channel, const AgaSprite *s)
+{
+    display_set_sprite_ptr(channel, s ? s->data : (UWORD *)(((ULONG)spr_empty + 7) & ~7UL));
+}
+
+void aga_spr_clear(void)
+{
+    UWORD i;
+    for (i = 0; i < 8; i++) aga_spr_show(i, NULL);
 }
 
 #endif /* GFC_IMPLEMENTATION */

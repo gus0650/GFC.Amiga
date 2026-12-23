@@ -7,6 +7,7 @@ void   cop_begin(UWORD *chipbuf);          /* start writing at chipbuf */
 void   cop_move(UWORD reg, UWORD val);     /* MOVE val -> custom register */
 void   cop_wait(UWORD y, UWORD x);         /* WAIT for raster y (0..312), x (0..226) */
 void   cop_end(void);                      /* end of list */
+void   cop_jump(const UWORD *list);        /* go on in another list, instead of cop_end() */
 UWORD *cop_pos(void);                      /* current write position */
 void   cop_start(UWORD *list);             /* point COP1LC at list, enable copper DMA */
 

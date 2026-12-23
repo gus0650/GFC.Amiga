@@ -84,6 +84,7 @@ void   cop_begin(UWORD *chipbuf);
 void   cop_move(UWORD reg, UWORD val);
 void   cop_wait(UWORD y, UWORD x);
 void   cop_end(void);
+void   cop_jump(const UWORD *list);
 UWORD *cop_pos(void);
 void   cop_start(UWORD *list);
 #define COP_SCREEN_Y(s)
@@ -96,6 +97,34 @@ value later without rebuilding the list (see `01_copper`).
 
 You normally don't call `cop_start()`: `display_init()` builds the main list
 and leaves room for your effects. See `display_cop_user()`.
+
+`cop_jump()` continues in another list, which ends with `cop_end()`. Use it when
+your effect needs more room than `display_cop_user()` has.
+
+---
+
+## aga: 24-bit colours and wide sprites (A1200, A4000)
+
+```c
+BOOL aga_present(void);
+void aga_init(void);
+void aga_cop_colors(UWORD first, const ULONG *rgb, UWORD count);
+BOOL aga_spr_init(AgaSprite *s, UWORD h);
+void aga_spr_pos(AgaSprite *s, WORD x, WORD y);
+void aga_spr_show(UWORD channel, const AgaSprite *s);
+void aga_spr_clear(void);
+```
+Everything else in the library works on all chipsets, these functions need AGA.
+Check `aga_present()` before `sys_init()`, call `aga_init()` after it.
+
+`aga_cop_colors()` writes `count` colours `0xRRGGBB` into the copper list,
+`count * 4 + 4` words.
+
+An `AgaSprite` is 64 pixels wide and `h` high, with 3 colours. Draw into its
+`bm` with the normal functions, for example `text_draw()`. Channel `n` uses the
+colours `16 + n / 2 * 4 + 1` to `+ 3`. Call `aga_spr_clear()` after every
+`display_init…()`. After `aga_init()` all sprites are 64 pixels wide, so the
+vsprites and `display_set_sprite_ptr()` can't be used with it.
 
 ---
 

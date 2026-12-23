@@ -1,6 +1,14 @@
 # Changelog
 
 ## Unreleased
+- `aga`: 24 bit colours in copper lists and 64 pixel wide sprites for the
+  AGA chips (`aga_present`, `aga_init`, `aga_cop_colors`, `aga_spr_*`).
+  Programs that do not use it still run on every Amiga.
+- `cop_jump`: continue in another copper list, for lists that are too long
+  for the one of the display.
+- Fixed lost keys on the A1200 with Kickstart 3.1: the OS sometimes took a
+  key code before `kbd_server` saw it. The vertical blank interrupt now picks
+  up what was missed.
 - Pixel-exact collision of bobs with walls: `bm_make_mask` turns a picture
   into a 1-plane mask, `blit_hit` tests a bob against it with the blitter,
   `tilemap_hit` looks at the tiles first and only blits near a wall.
