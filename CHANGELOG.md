@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Fixed lost and broken sounds when a channel is restarted: `sfx_play`,
+  `sfx_loop`, `sound_play` and `sound_loop` now wait until Paula has really
+  stopped (two periods of the old sound, 5 lines at 8 kHz), before it was
+  only 1 to 2 lines.
 - `make lib`: linker library `lib/gfc.lib`, one object per module; with
   `LIB=1` programs link against it and contain only the modules they use
   (examples: 8–17 KB instead of about 25 KB). `gfc.h` with

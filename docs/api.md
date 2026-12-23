@@ -353,7 +353,9 @@ void sfx_volume(UBYTE ch, UBYTE volume);
 ```
 8-bit signed samples in chip RAM, length in **words** (bytes / 2, max
 65535), volume 0–64, period from `AUDIO_PERIOD(rate)` (PAL; at most about
-28 kHz). `sfx_play()` waits about 4 raster lines while it starts the channel.
+28 kHz). Starting a sound waits until Paula has stopped the old one on
+this channel (two of its periods) and has fetched the new address: 6 to 8 raster
+lines at 8 kHz, more for lower rates.
 No music.
 
 ```c
