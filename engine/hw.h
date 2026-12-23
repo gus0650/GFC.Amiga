@@ -108,8 +108,15 @@ extern UWORD display_height;
 #ifdef __VBCC__
 ULONG __mul16(__reg("d0") UWORD a, __reg("d1") UWORD b) = "\tmulu.w\td1,d0";
 #define mul16(a, b) __mul16((UWORD)(a), (UWORD)(b))
+/* the same with sign, and 32 bit / 16 bit = 16 bit. The quotient must fit. */
+LONG __smul16(__reg("d0") WORD a, __reg("d1") WORD b) = "\tmuls.w\td1,d0";
+WORD __sdiv16(__reg("d0") LONG a, __reg("d1") WORD b) = "\tdivs.w\td1,d0";
+#define smul16(a, b) __smul16((WORD)(a), (WORD)(b))
+#define sdiv16(a, b) __sdiv16((LONG)(a), (WORD)(b))
 #else
 #define mul16(a, b) ((ULONG)(UWORD)(a) * (UWORD)(b))
+#define smul16(a, b) ((LONG)(WORD)(a) * (WORD)(b))
+#define sdiv16(a, b) ((WORD)((LONG)(a) / (WORD)(b)))
 #endif
 
 #endif

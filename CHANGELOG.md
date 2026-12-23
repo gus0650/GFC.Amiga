@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+- `physics`: round objects that bounce off each other like billiard balls
+  (`Body`, `phys_move`, `phys_hit`, `phys_bounce`, `phys_bounce_all`), with
+  mass, without square root or tables. 8 objects (28 pairs) take 8 raster
+  lines on an A500. Example `23_circles`.
+- `smul16()` and `sdiv16()`: one `muls.w` / `divs.w`, like `mul16()`.
 - `aga`: 24 bit colours in copper lists and 64 pixel wide sprites for the
   AGA chips (`aga_present`, `aga_init`, `aga_cop_colors`, `aga_spr_*`).
   Programs that do not use it still run on every Amiga.

@@ -12,10 +12,10 @@ OUT = ROOT / "gfc.h"
 
 # order matters: dependencies first
 HEADERS = ["hw.h", "sys.h", "file.h", "copper.h", "display.h", "audio.h", "iff.h",
-           "blit.h", "sprite.h", "collide.h", "tilemap.h", "scroll.h", "text.h", "particle.h", "input.h", "menu.h", "aga.h"]
+           "blit.h", "sprite.h", "collide.h", "tilemap.h", "scroll.h", "text.h", "particle.h", "physics.h", "input.h", "menu.h", "aga.h"]
 INTERNAL = ["os.h"]
 SOURCES = ["sys.c", "file.c", "copper.c", "display.c", "iff.c", "blit.c",
-           "sprite.c", "collide.c", "tilemap.c", "scroll.c", "text.c", "particle.c", "input.c", "menu.c", "audio.c", "aga.c"]
+           "sprite.c", "collide.c", "tilemap.c", "scroll.c", "text.c", "particle.c", "physics.c", "input.c", "menu.c", "audio.c", "aga.c"]
 
 LOCAL_INCLUDE = re.compile(r'^\s*#\s*include\s+"[^"]+"\s*$', re.M)
 

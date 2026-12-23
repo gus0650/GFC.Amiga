@@ -24,6 +24,7 @@ project and in single-file environments such as the
 | `blit` | Blitter clear and copy, masked bobs at any x, background restore |
 | `sprite` | **Virtual sprites + multiplexer**: any number of 16-px, 3-colour vsprites spread over the 8 hardware sprites |
 | `collide` | Rectangle tests, **pixel-exact vsprite collisions**, hardware collision register |
+| `physics` | **Circle colliders**: round objects with mass that bounce off each other, 28 pairs in 8 raster lines |
 | `aga` | AGA only: 24-bit copper colours, hardware sprites 64 pixels wide |
 | `tilemap` | **16×16 tile maps** drawn with the blitter, tile lookup and solid-tile collision |
 | `scroll` | Horizontal scrolling over maps of any width, single or double buffered |
@@ -90,6 +91,7 @@ the Makefile.
 | [`20_particles`](examples/20_particles/main.c) | CPU pixel particles: explosions and fireworks over a background, double-buffered |
 | [`21_mouse`](examples/21_mouse/main.c) | Mouse position, movement and all three buttons; draw with the mouse |
 | [`22_walls`](examples/22_walls/main.c) | Pixel-exact collision of bobs with a tile map, tested by the blitter |
+| [`23_circles`](examples/23_circles/main.c) | Circle colliders: 8 balls bounce like billiards, push the red one with the joystick |
 | [`19_playfields`](examples/19_playfields/main.c) | Dual playfield, each playfield moved with `display_show_pf` |
 | [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 

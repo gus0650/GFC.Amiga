@@ -122,8 +122,15 @@ extern UWORD display_height;
 #ifdef __VBCC__
 ULONG __mul16(__reg("d0") UWORD a, __reg("d1") UWORD b) = "\tmulu.w\td1,d0";
 #define mul16(a, b) __mul16((UWORD)(a), (UWORD)(b))
+/* the same with sign, and 32 bit / 16 bit = 16 bit. The quotient must fit. */
+LONG __smul16(__reg("d0") WORD a, __reg("d1") WORD b) = "\tmuls.w\td1,d0";
+WORD __sdiv16(__reg("d0") LONG a, __reg("d1") WORD b) = "\tdivs.w\td1,d0";
+#define smul16(a, b) __smul16((WORD)(a), (WORD)(b))
+#define sdiv16(a, b) __sdiv16((LONG)(a), (WORD)(b))
 #else
 #define mul16(a, b) ((ULONG)(UWORD)(a) * (UWORD)(b))
+#define smul16(a, b) ((LONG)(WORD)(a) * (WORD)(b))
+#define sdiv16(a, b) ((WORD)((LONG)(a) / (WORD)(b)))
 #endif
 
 #endif
@@ -644,6 +651,38 @@ void      part_update(ParticleSys *ps);              /* move, gravity, age: once
 void      part_erase(ParticleSys *ps, Bitmap *bm, UWORD buf);  /* restore what buf showed */
 void      part_draw(ParticleSys *ps, Bitmap *bm, UWORD buf);   /* plot live particles */
 UWORD     part_count(const ParticleSys *ps);         /* live particles */
+#endif
+
+/* ---- physics.h ---- */
+/* physics.h - round objects that move and bounce off each other (circle
+   colliders). Positions, speeds and radii are in 1/16 pixel (PHYS_FIX), like
+   the particles. Needs no square root and no tables. */
+#ifndef PHYSICS_H
+#define PHYSICS_H
+
+#define PHYS_FIX   16                  /* 1 pixel = 16 units */
+#define PHYS_FIXED 0                   /* mass of an object nothing can move */
+
+typedef struct {
+    WORD  x, y;                        /* centre, 1/16 pixel */
+    WORD  dx, dy;                      /* speed, 1/16 pixel per frame */
+    UWORD r;                           /* radius, 1/16 pixel; two together at most 181 pixels.
+                                          0 = this object is not there */
+    UWORD mass;                        /* 1-255, or PHYS_FIXED */
+} Body;
+
+void phys_move(Body *b);                       /* one frame: add the speed */
+BOOL phys_hit(const Body *a, const Body *b);   /* do the circles overlap? */
+
+/* If the circles overlap and move towards each other, they bounce: both get
+   their new speeds from the masses (like billiard balls, no speed is lost).
+   Returns 1 if they bounced. */
+BOOL phys_bounce(Body *a, Body *b);
+
+/* The same for every pair in list[0..n-1], much faster than a loop of your
+   own. Once per frame. hit (may be NULL) is called for every pair that
+   bounced, a is the one earlier in the list. Returns how many bounced. */
+UWORD phys_bounce_all(Body *list, UWORD n, void (*hit)(Body *a, Body *b));
 #endif
 
 /* ---- input.h ---- */
@@ -2413,6 +2452,112 @@ UWORD part_count(const ParticleSys *ps)
     for (i = 0; i < ps->max; i++)
         if (ps->p[i].life) n++;
     return n;
+}
+
+/* ---- physics.c ---- */
+void phys_move(Body *b)
+{
+    b->x += b->dx;
+    b->y += b->dy;
+}
+
+/* Squared distance in pixels if the circles overlap, otherwise 0 (1 if the
+   centres are the same). dx, dy: from a to b in pixels. */
+static UWORD phys_near(const Body *a, const Body *b, WORD *dx, WORD *dy)
+{
+    WORD r = (WORD)((UWORD)(a->r + b->r) >> 4), x, y;
+    UWORD d2;
+
+    if (!a->r || !b->r) return 0;
+    /* far apart in x or y: done without a multiplication */
+    x = (WORD)((WORD)(b->x - a->x) >> 4);
+    if (x >= r || x <= -r) return 0;
+    y = (WORD)((WORD)(b->y - a->y) >> 4);
+    if (y >= r || y <= -r) return 0;
+
+    /* sqrt(x*x + y*y) < r is the same as x*x + y*y < r*r */
+    if (smul16(x, x) + smul16(y, y) >= smul16(r, r)) return 0;
+    d2 = (UWORD)(smul16(x, x) + smul16(y, y));
+    *dx = x;
+    *dy = y;
+    return (UWORD)(d2 ? d2 : 1);
+}
+
+BOOL phys_hit(const Body *a, const Body *b)
+{
+    WORD dx, dy;
+    return phys_near(a, b, &dx, &dy) != 0;
+}
+
+BOOL phys_bounce(Body *a, Body *b)
+{
+    WORD dx, dy, q, px, py;
+    UWORD d2 = phys_near(a, b, &dx, &dy);
+    LONG dot;
+
+    if (!d2) return 0;
+    if (!(dx | dy)) dy = 1;                    /* same centre: push apart vertically */
+
+    /* how fast they approach along the line between the centres */
+    dot = smul16(a->dx - b->dx, dx) + smul16(a->dy - b->dy, dy);
+    if (dot <= 0) return 0;                    /* already moving apart */
+
+    /* The direction would have to be divided by the distance twice. That is
+       the same as dividing by d2 once, so there is no square root. */
+    dot <<= 7;
+    q = (dot >> 15) >= (LONG)d2 ? 32767 : sdiv16(dot, d2);
+    px = (WORD)((smul16(dx, q) + 64) >> 7);
+    py = (WORD)((smul16(dy, q) + 64) >> 7);
+
+    if (a->mass == b->mass) {                  /* the usual case: swap this part */
+        if (a->mass == PHYS_FIXED) return 0;
+        a->dx -= px;  a->dy -= py;
+        b->dx += px;  b->dy += py;
+    } else {
+        /* the lighter one gets more: 2 * other mass / both masses, in 1/128 */
+        WORD fa = 256, fb = 256;
+        if (a->mass != PHYS_FIXED && b->mass != PHYS_FIXED) {
+            fa = sdiv16((LONG)b->mass << 8, a->mass + b->mass);
+            fb = (WORD)(256 - fa);
+        }
+        if (a->mass != PHYS_FIXED) {
+            a->dx -= (WORD)((smul16(px, fa) + 64) >> 7);
+            a->dy -= (WORD)((smul16(py, fa) + 64) >> 7);
+        }
+        if (b->mass != PHYS_FIXED) {
+            b->dx += (WORD)((smul16(px, fb) + 64) >> 7);
+            b->dy += (WORD)((smul16(py, fb) + 64) >> 7);
+        }
+    }
+    return 1;
+}
+
+UWORD phys_bounce_all(Body *list, UWORD n, void (*hit)(Body *a, Body *b))
+{
+    Body *a, *b, *end = list + n;
+    UWORD count = 0;
+
+    for (a = list; a < end; a++) {
+        WORD x = a->x, y = a->y;
+        UWORD ra = a->r;
+        if (!ra) continue;
+        for (b = a + 1; b < end; b++) {
+            /* -r < d < r in one comparison: 0 < d + r < 2 * r without sign.
+               Most pairs end here. */
+            UWORD r = b->r, d;
+            r += ra;
+            d = b->x;  d -= x;  d += r;
+            r += r;
+            if (d >= r) continue;
+            d = b->y;  d -= y;  d += (UWORD)(r >> 1);
+            if (d >= r) continue;
+            if (phys_bounce(a, b)) {
+                count++;
+                if (hit) hit(a, b);
+            }
+        }
+    }
+    return count;
 }
 
 /* ---- input.c ---- */

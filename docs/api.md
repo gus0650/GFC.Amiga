@@ -522,6 +522,52 @@ About 200 particles on 3 planes fit in one frame on a 7 MHz 68000
 
 ---
 
+## physics
+
+```c
+#define PHYS_FIX   16      /* 1 pixel = 16 units */
+#define PHYS_FIXED 0       /* mass of an object nothing can move */
+typedef struct {
+    WORD x, y;             /* centre */
+    WORD dx, dy;           /* speed per frame */
+    UWORD r;               /* radius, 0 = not there */
+    UWORD mass;            /* 1-255 or PHYS_FIXED */
+} Body;
+void  phys_move(Body *b);
+BOOL  phys_hit(const Body *a, const Body *b);
+BOOL  phys_bounce(Body *a, Body *b);
+UWORD phys_bounce_all(Body *list, UWORD n, void (*hit)(Body *a, Body *b));
+```
+Circle colliders. Position, speed and radius are in 1/16 pixel. Two radii
+together may be at most 181 pixels, positions from -1000 to 1000 pixels.
+
+`phys_hit` only asks whether two circles overlap. `phys_bounce` also gives
+them new speeds, but only while they move towards each other, so objects
+that still overlap after a hit separate by themselves. `phys_bounce_all`
+does this for every pair of a list and calls `hit` for each pair that
+bounced (points, sound, damage). Use it instead of your own loop: 28 pairs
+take 8 raster lines, with `phys_bounce` in a loop 52.
+
+```c
+static Body body[8];
+
+static void on_hit(Body *a, Body *b) { ... }
+
+for (i = 0; i < 8; i++) phys_move(&body[i]);
+phys_bounce_all(body, 8, on_hit);
+```
+
+No square root is needed: `sqrt(dx*dx + dy*dy) < r` is the same as
+`dx*dx + dy*dy < r*r`. For the new speeds the direction between the centres
+is divided by the distance twice, which is the same as dividing by the
+squared distance once.
+
+Fast, small objects can jump past each other between two frames. Keep the
+speed below the sum of the radii. For long objects use several circles.
+See `23_circles`.
+
+---
+
 ## menu
 
 ```c
