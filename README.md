@@ -88,6 +88,7 @@ the Makefile.
 | [`18_copperlist`](examples/18_copperlist/main.c) | A complete own copper list, double-buffered, started with `cop_start` |
 | [`20_particles`](examples/20_particles/main.c) | CPU pixel particles: explosions and fireworks over a background, double-buffered |
 | [`21_mouse`](examples/21_mouse/main.c) | Mouse position, movement and all three buttons; draw with the mouse |
+| [`22_walls`](examples/22_walls/main.c) | Pixel-exact collision of bobs with a tile map, tested by the blitter |
 | [`19_playfields`](examples/19_playfields/main.c) | Dual playfield, each playfield moved with `display_show_pf` |
 | [`06_files`](examples/06_files/main.c) | IFF tile sheet + raw maps loaded from disk, level switching during the game, save/load |
 

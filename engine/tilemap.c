@@ -61,6 +61,26 @@ BOOL tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
     return 0;
 }
 
+BOOL tilemap_hit(const Tilemap *tm, const Bob *bob, const Bitmap *mask,
+                 WORD x, WORD y)
+{
+    /* all in 16 bit: 32 bit sums are slow on the 68000 */
+    UWORD px = (UWORD)x, py = (UWORD)y, w = bob->w, h = bob->h;
+    UWORD cols, rows, i;
+    const UBYTE *row;
+
+    /* as unsigned numbers, negative positions are too big as well */
+    if (px > (UWORD)(mask->w - w) || py > (UWORD)(mask->h - h)) return 0;
+
+    row  = tm->map + mul16(py >> 4, tm->w) + (UWORD)(px >> 4);
+    cols = (UWORD)((UWORD)((px & 15) + w + 15) >> 4);
+    rows = (UWORD)((UWORD)((py & 15) + h + 15) >> 4);
+    for (; rows; rows--, row += tm->w)
+        for (i = 0; i < cols; i++)
+            if (row[i]) return blit_hit(bob, mask, x, y);
+    return 0;
+}
+
 BOOL tilemap_load(Tilemap *tm, const Bitmap *tiles, const char *name,
                   UWORD w, UWORD h)
 {

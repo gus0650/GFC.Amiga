@@ -21,6 +21,11 @@ void   bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth);
 void   bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color);   /* CPU, slow */
 UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane);
 
+/* Make a 1-plane mask of a picture (CPU): every pixel that is not colour 0
+   is set. mask must be as big as src and have 1 plane. For blit_hit() and
+   tilemap_hit(). */
+void   bm_make_mask(Bitmap *mask, const Bitmap *src);
+
 /* flags for display_init / display_init_dual */
 #define DISPLAY_HSCROLL 1   /* enables fine x scrolling; bitmap must be at least
                                x + 336 wide; costs hardware sprite 7 */

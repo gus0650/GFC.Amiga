@@ -1,6 +1,10 @@
 # Changelog
 
 ## Unreleased
+- Pixel-exact collision of bobs with walls: `bm_make_mask` turns a picture
+  into a 1-plane mask, `blit_hit` tests a bob against it with the blitter,
+  `tilemap_hit` looks at the tiles first and only blits near a wall.
+  Example `22_walls`.
 - Faster drawing: addresses are calculated with `mul16()` (one `mulu.w`)
   instead of 32 bit multiplications. Used by the blitter, display, text and
   particle functions; results are unchanged.

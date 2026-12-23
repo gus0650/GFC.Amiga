@@ -24,6 +24,19 @@ UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane)
     return bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + mul16(plane, bm->bpr);
 }
 
+void bm_make_mask(Bitmap *mask, const Bitmap *src)
+{
+    UWORD words = (UWORD)(src->bpr >> 1), y, p, i;
+    const UWORD *in = (const UWORD *)src->data;
+    UWORD *out = (UWORD *)mask->data;
+
+    for (y = 0; y < src->h; y++, out += words) {
+        for (i = 0; i < words; i++) out[i] = *in++;
+        for (p = 1; p < src->depth; p++)
+            for (i = 0; i < words; i++) out[i] |= *in++;
+    }
+}
+
 void bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color)
 {
     UWORD p;

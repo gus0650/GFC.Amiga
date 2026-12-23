@@ -30,6 +30,11 @@ void blit_bob(Bitmap *dst, const Bob *bob, WORD x, WORD y);
 /* Restore the area a bob drawn at (x, y) covered, from a clean copy. */
 void blit_restore(const Bitmap *bg, Bitmap *dst, const Bob *bob, WORD x, WORD y);
 
+/* Pixel-exact collision: does the bob at (x, y) touch a set pixel of mask, a
+   bitmap with 1 plane (see bm_make_mask)? The blitter ANDs the two and
+   writes nothing. 0 if the bob is not fully inside the mask. */
+BOOL blit_hit(const Bob *bob, const Bitmap *mask, WORD x, WORD y);
+
 /* Make a mask from an image (CPU). mask must hold the same words as img. */
 void bob_make_mask(const UWORD *img, UWORD *mask, UWORD w, UWORD h, UWORD depth);
 

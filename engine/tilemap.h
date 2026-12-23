@@ -2,6 +2,7 @@
 #ifndef TILEMAP_H
 #define TILEMAP_H
 #include "display.h"
+#include "blit.h"
 
 #define TILE_SIZE 16
 
@@ -41,4 +42,11 @@ BOOL  tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count);
 UBYTE tilemap_at_pixel(const Tilemap *tm, WORD px, WORD py);
 BOOL  tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
                          UBYTE solid_from);
+
+/* Pixel-exact: does the bob at (x, y) touch the map? mask is the whole map
+   drawn with tilemap_draw() and turned into a mask by bm_make_mask(). Tile 0
+   must be empty: if the bob covers only tiles 0, there is no blit at all,
+   which is much faster than blit_hit(). 0 if not fully inside the mask. */
+BOOL tilemap_hit(const Tilemap *tm, const Bob *bob, const Bitmap *mask,
+                 WORD x, WORD y);
 #endif

@@ -80,6 +80,33 @@ void blit_bob(Bitmap *dst, const Bob *bob, WORD x, WORD y)
     REGW(BLTSIZE) = (UWORD)((rows << 6) | words);
 }
 
+BOOL blit_hit(const Bob *bob, const Bitmap *mask, WORD x, WORD y)
+{
+    UWORD px = (UWORD)x, py = (UWORD)y;
+    UWORD stride = (UWORD)(bob->w >> 3);     /* bytes per row of one plane */
+    ULONG m, a;
+
+    /* as unsigned numbers, negative positions are too big as well */
+    if (px > (UWORD)(mask->w - bob->w) || py > (UWORD)(mask->h - bob->h))
+        return 0;
+    m = (ULONG)bob->mask;
+    a = (ULONG)mask->data + mul16(py, mask->bpr) + (UWORD)((px >> 4) << 1);
+
+    blit_wait();
+    REGW(BLTCON0) = (UWORD)((px << 12) | 0x0cc0);          /* AB, D not written */
+    REGW(BLTCON1) = 0;
+    REGL(BLTAFWM) = 0xffff0000;              /* first and last word: the extra
+                                                word for the shift is masked out */
+    REGW(BLTAMOD) = (UWORD)(mul16(stride, bob->depth) - stride - 2);
+    REGW(BLTBMOD) = (UWORD)(mask->bpr - stride - 2);
+    REGL(BLTAPT)  = m;
+    REGL(BLTBPT)  = a;
+    REGW(BLTSIZE) = (UWORD)((bob->h << 6) | ((stride >> 1) + 1));
+    while (REGW(DMACONR) & DMAF_BBUSY)
+        ;
+    return !(REGW(DMACONR) & DMAF_BZERO);
+}
+
 void blit_restore(const Bitmap *bg, Bitmap *dst, const Bob *bob, WORD x, WORD y)
 {
     UWORD ax;

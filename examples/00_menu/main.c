@@ -41,6 +41,7 @@ static const Demo demos[] = {
     { "19_playfields", "TWO PLAYFIELDS" },
     { "20_particles",  "PARTICLES" },
     { "21_mouse",      "MOUSE" },
+    { "22_walls",      "WALLS" },
     { "12_misc",       "MISC (ALL IN ONE)" },
 };
 #define NDEMOS (sizeof(demos) / sizeof(demos[0]))

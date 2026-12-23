@@ -74,6 +74,7 @@ typedef int            BOOL;
 /* DMACON bits */
 #define DMAF_SETCLR  0x8000
 #define DMAF_BBUSY   0x4000
+#define DMAF_BZERO   0x2000   /* DMACONR: the last blit was all zero */
 #define DMAF_BLTPRI  0x0400
 #define DMAF_MASTER  0x0200
 #define DMAF_RASTER  0x0100

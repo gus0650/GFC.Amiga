@@ -88,6 +88,7 @@ typedef int            BOOL;
 /* DMACON bits */
 #define DMAF_SETCLR  0x8000
 #define DMAF_BBUSY   0x4000
+#define DMAF_BZERO   0x2000   /* DMACONR: the last blit was all zero */
 #define DMAF_BLTPRI  0x0400
 #define DMAF_MASTER  0x0200
 #define DMAF_RASTER  0x0100
@@ -239,6 +240,11 @@ void   bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth);
 void   bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color);   /* CPU, slow */
 UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane);
 
+/* Make a 1-plane mask of a picture (CPU): every pixel that is not colour 0
+   is set. mask must be as big as src and have 1 plane. For blit_hit() and
+   tilemap_hit(). */
+void   bm_make_mask(Bitmap *mask, const Bitmap *src);
+
 /* flags for display_init / display_init_dual */
 #define DISPLAY_HSCROLL 1   /* enables fine x scrolling; bitmap must be at least
                                x + 336 wide; costs hardware sprite 7 */
@@ -368,6 +374,11 @@ void blit_bob(Bitmap *dst, const Bob *bob, WORD x, WORD y);
 /* Restore the area a bob drawn at (x, y) covered, from a clean copy. */
 void blit_restore(const Bitmap *bg, Bitmap *dst, const Bob *bob, WORD x, WORD y);
 
+/* Pixel-exact collision: does the bob at (x, y) touch a set pixel of mask, a
+   bitmap with 1 plane (see bm_make_mask)? The blitter ANDs the two and
+   writes nothing. 0 if the bob is not fully inside the mask. */
+BOOL blit_hit(const Bob *bob, const Bitmap *mask, WORD x, WORD y);
+
 /* Make a mask from an image (CPU). mask must hold the same words as img. */
 void bob_make_mask(const UWORD *img, UWORD *mask, UWORD w, UWORD h, UWORD depth);
 
@@ -460,6 +471,7 @@ UWORD coll_hw_read(void);
 #ifndef TILEMAP_H
 #define TILEMAP_H
 
+
 #define TILE_SIZE 16
 
 /* tiles: a Bitmap 16 pixels wide holding all tiles stacked vertically
@@ -498,6 +510,13 @@ BOOL  tiles_from_sheet(Bitmap *strip, const Bitmap *sheet, UWORD count);
 UBYTE tilemap_at_pixel(const Tilemap *tm, WORD px, WORD py);
 BOOL  tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
                          UBYTE solid_from);
+
+/* Pixel-exact: does the bob at (x, y) touch the map? mask is the whole map
+   drawn with tilemap_draw() and turned into a mask by bm_make_mask(). Tile 0
+   must be empty: if the bob covers only tiles 0, there is no blit at all,
+   which is much faster than blit_hit(). 0 if not fully inside the mask. */
+BOOL tilemap_hit(const Tilemap *tm, const Bob *bob, const Bitmap *mask,
+                 WORD x, WORD y);
 #endif
 
 /* ---- scroll.h ---- */
@@ -1196,6 +1215,19 @@ UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane)
     return bm->data + mul16(y, mul16(bm->bpr, bm->depth)) + mul16(plane, bm->bpr);
 }
 
+void bm_make_mask(Bitmap *mask, const Bitmap *src)
+{
+    UWORD words = (UWORD)(src->bpr >> 1), y, p, i;
+    const UWORD *in = (const UWORD *)src->data;
+    UWORD *out = (UWORD *)mask->data;
+
+    for (y = 0; y < src->h; y++, out += words) {
+        for (i = 0; i < words; i++) out[i] = *in++;
+        for (p = 1; p < src->depth; p++)
+            for (i = 0; i < words; i++) out[i] |= *in++;
+    }
+}
+
 void bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE color)
 {
     UWORD p;
@@ -1652,6 +1684,33 @@ void blit_bob(Bitmap *dst, const Bob *bob, WORD x, WORD y)
     REGW(BLTSIZE) = (UWORD)((rows << 6) | words);
 }
 
+BOOL blit_hit(const Bob *bob, const Bitmap *mask, WORD x, WORD y)
+{
+    UWORD px = (UWORD)x, py = (UWORD)y;
+    UWORD stride = (UWORD)(bob->w >> 3);     /* bytes per row of one plane */
+    ULONG m, a;
+
+    /* as unsigned numbers, negative positions are too big as well */
+    if (px > (UWORD)(mask->w - bob->w) || py > (UWORD)(mask->h - bob->h))
+        return 0;
+    m = (ULONG)bob->mask;
+    a = (ULONG)mask->data + mul16(py, mask->bpr) + (UWORD)((px >> 4) << 1);
+
+    blit_wait();
+    REGW(BLTCON0) = (UWORD)((px << 12) | 0x0cc0);          /* AB, D not written */
+    REGW(BLTCON1) = 0;
+    REGL(BLTAFWM) = 0xffff0000;              /* first and last word: the extra
+                                                word for the shift is masked out */
+    REGW(BLTAMOD) = (UWORD)(mul16(stride, bob->depth) - stride - 2);
+    REGW(BLTBMOD) = (UWORD)(mask->bpr - stride - 2);
+    REGL(BLTAPT)  = m;
+    REGL(BLTBPT)  = a;
+    REGW(BLTSIZE) = (UWORD)((bob->h << 6) | ((stride >> 1) + 1));
+    while (REGW(DMACONR) & DMAF_BBUSY)
+        ;
+    return !(REGW(DMACONR) & DMAF_BZERO);
+}
+
 void blit_restore(const Bitmap *bg, Bitmap *dst, const Bob *bob, WORD x, WORD y)
 {
     UWORD ax;
@@ -1899,6 +1958,26 @@ BOOL tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h,
         for (tx = tx0; tx <= tx1; tx++)
             if (tilemap_get(tm, tx, ty) >= solid_from)
                 return 1;
+    return 0;
+}
+
+BOOL tilemap_hit(const Tilemap *tm, const Bob *bob, const Bitmap *mask,
+                 WORD x, WORD y)
+{
+    /* all in 16 bit: 32 bit sums are slow on the 68000 */
+    UWORD px = (UWORD)x, py = (UWORD)y, w = bob->w, h = bob->h;
+    UWORD cols, rows, i;
+    const UBYTE *row;
+
+    /* as unsigned numbers, negative positions are too big as well */
+    if (px > (UWORD)(mask->w - w) || py > (UWORD)(mask->h - h)) return 0;
+
+    row  = tm->map + mul16(py >> 4, tm->w) + (UWORD)(px >> 4);
+    cols = (UWORD)((UWORD)((px & 15) + w + 15) >> 4);
+    rows = (UWORD)((UWORD)((py & 15) + h + 15) >> 4);
+    for (; rows; rows--, row += tm->w)
+        for (i = 0; i < cols; i++)
+            if (row[i]) return blit_hit(bob, mask, x, y);
     return 0;
 }
 

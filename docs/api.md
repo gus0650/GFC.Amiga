@@ -106,11 +106,14 @@ typedef struct { UBYTE *data; UWORD w, h, depth, bpr; } Bitmap;
 #define BM_BYTES(w, h, depth)
 void   bm_init(Bitmap *bm, void *chipmem, UWORD w, UWORD h, UWORD depth);
 void   bm_plot(Bitmap *bm, WORD x, WORD y, UBYTE colour);
+void   bm_make_mask(Bitmap *mask, const Bitmap *src);
 UBYTE *bm_row(const Bitmap *bm, UWORD y, UWORD plane);
 ```
 Bitmaps are **interleaved**: each row holds plane 0, then plane 1, and so
 on. One blit then covers all planes. `bpr` = bytes per row of one plane.
-`bm_plot()` is a slow CPU plot for setup work.
+`bm_plot()` is a slow CPU plot for setup work. `bm_make_mask()` turns a
+picture into a mask with 1 plane of the same size (every pixel that is not
+colour 0 is set), for `blit_hit()` and `tilemap_hit()`.
 
 ```c
 void   display_init(const Bitmap *bm, UWORD flags);
@@ -164,6 +167,7 @@ void blit_copy(const Bitmap *src, UWORD sx, UWORD sy,
                Bitmap *dst, UWORD dx, UWORD dy, UWORD w, UWORD h);
 void blit_bob(Bitmap *dst, const Bob *bob, WORD x, WORD y);
 void blit_restore(const Bitmap *bg, Bitmap *dst, const Bob *bob, WORD x, WORD y);
+BOOL blit_hit(const Bob *bob, const Bitmap *mask, WORD x, WORD y);
 void bob_make_mask(const UWORD *img, UWORD *mask, UWORD w, UWORD h, UWORD depth);
 ```
 - `blit_clear` / `blit_copy` work in whole 16-pixel words. `blit_copy`
@@ -173,6 +177,9 @@ void bob_make_mask(const UWORD *img, UWORD *mask, UWORD w, UWORD h, UWORD depth)
   OR of all planes, repeated per plane: `bob_make_mask()` builds it. A bob
   not fully inside the bitmap is skipped, so leave 16 pixels at the right.
 - `blit_restore` copies the area under a bob back from a clean background.
+- `blit_hit` tells whether a bob would touch a set pixel of a 1-plane mask,
+  pixel-exact. The blitter does the test and draws nothing. It returns 0 if
+  the bob is not fully inside the mask: test the edges yourself.
 - Blits run in the background. Functions wait for the previous blit
   before starting. Call `blit_wait()` before the CPU touches blitted memory.
 - One blit handles at most 1024 rows, counting `h × depth` (e.g. 204
@@ -251,6 +258,7 @@ void  tilemap_draw_tile(const Tilemap *tm, Bitmap *dst, UWORD tx, UWORD ty, UWOR
 void  tilemap_draw(const Tilemap *tm, Bitmap *dst, UWORD tx, UWORD ty, UWORD tw, UWORD th);
 UBYTE tilemap_at_pixel(const Tilemap *tm, WORD px, WORD py);
 BOOL  tilemap_rect_solid(const Tilemap *tm, WORD x, WORD y, WORD w, WORD h, UBYTE solid_from);
+BOOL  tilemap_hit(const Tilemap *tm, const Bob *bob, const Bitmap *mask, WORD x, WORD y);
 ```
 The tileset is a 16-pixel-wide bitmap with tile *n* at y = *n*×16, same
 depth as the target. Up to 256 tiles. `tilemap_draw()` draws map tiles to the
@@ -260,6 +268,11 @@ yourself. Outside the map, `tilemap_get()` returns 0.
 
 For collision, number the tiles so that all solid ones come last, and test
 with `tilemap_rect_solid(…, first_solid)`.
+
+`tilemap_hit()` is the pixel-exact test for bobs and round or sloped tiles.
+It needs the whole map as a mask: draw it with `tilemap_draw()`, then call
+`bm_make_mask()`. Tile 0 must be empty. Over tiles 0 only it returns at once,
+otherwise it calls `blit_hit()` (see `22_walls`).
 
 Scrolling: draw the map into a bitmap wider than the screen and move it
 with `display_show(x, y)` + `DISPLAY_HSCROLL` (see `03_tilemap`). A map
