@@ -12,3 +12,5 @@ __pycache__/
 *.ROM
 rom.key
 kick*.*
+build/
+lib/

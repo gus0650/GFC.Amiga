@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+- `make lib`: linker library `lib/gfc.lib`, one object per module; with
+  `LIB=1` programs link against it and contain only the modules they use
+  (examples: 8–17 KB instead of about 25 KB). `gfc.h` with
+  `GFC_IMPLEMENTATION` keeps working as before.
+- `sys_dosbase()` is now public (declared in `sys.h`), for own OS calls.
+- `make manual`: the documentation as one PDF with a screenshot of every
+  example (`tools/make_manual.py`, pandoc + Chrome).
 - `physics`: round objects that bounce off each other like billiard balls
   (`Body`, `phys_move`, `phys_hit`, `phys_bounce`, `phys_bounce_all`), with
   mass, without square root or tables. 8 objects (28 pairs) take 8 raster

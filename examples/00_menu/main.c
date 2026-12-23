@@ -9,7 +9,7 @@
 #define GFC_IMPLEMENTATION
 #include "gfc.h"
 
-#define VERSION "V0.5"
+#define VERSION "V0.6"
 #define DRAWER "GFCDemos:"
 
 #ifdef __VBCC__

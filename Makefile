@@ -11,6 +11,9 @@
 #   make menu            one bootable hardfile dist/GFCDemos.hdf with every
 #                        example and a menu (00_menu) to start them
 #   make header          regenerate gfc.h from engine/ (needs Python 3)
+#   make lib             linker library lib/gfc.lib, one object per module
+#   make ... LIB=1       link programs against lib/gfc.lib instead of compiling
+#                        the whole library into each one (smaller programs)
 #   make clean
 #
 # ADF/HDF need xdftool from amitools (pip install amitools). Both images
@@ -33,6 +36,17 @@ EXAMPLES := $(notdir $(wildcard examples/*))
 
 WINUAE    ?= winuae64.exe
 
+# LIB=1: the program's GFC_IMPLEMENTATION is switched off (GFC_IMPLEMENTED)
+# and only the modules it uses come from lib/gfc.lib.
+LIB     ?= 0
+LIBFILE := lib/gfc.lib
+LIBOBJS := $(patsubst engine/%.c,build/lib/%.o,$(wildcard engine/*.c))
+ifeq ($(LIB),1)
+  CFLAGS += -DGFC_IMPLEMENTED
+  LDLIBS := -Llib -lgfc
+  LIBDEP := $(LIBFILE)
+endif
+
 ifeq ($(OS),Windows_NT)
   RM  := del /Q
   fix  = $(subst /,\,$1)
@@ -41,17 +55,29 @@ else
   fix  = $1
 endif
 
-.PHONY: all examples run adf hdf web menu header clean
+.PHONY: all examples run adf hdf web menu manual lib header clean
 
 all: dh0/game
 
-dh0/game: examples/$(EX)/main.c gfc.h FORCE
-	$(CC) $(CFLAGS) -o $@ $<
+dh0/game: examples/$(EX)/main.c gfc.h $(LIBDEP) FORCE
+	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
 
 examples: $(addprefix dh0/,$(EXAMPLES))
 
-dh0/%: examples/%/main.c gfc.h
-	$(CC) $(CFLAGS) -o $@ $<
+dh0/%: examples/%/main.c gfc.h $(LIBDEP)
+	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
+
+# --- linker library ----------------------------------------------------
+# Every engine/*.c becomes one object; an Amiga hunk library is just the
+# objects joined, and vlink takes only the ones a program needs.
+lib: $(LIBFILE)
+
+build/lib/%.o: engine/%.c engine/*.h
+	$(PYTHON) -c "import os; os.makedirs('build/lib', exist_ok=True)"
+	$(CC) +kick13 -c99 -O2 -cpu=68000 -Iengine -c -o $@ $<
+
+$(LIBFILE): $(LIBOBJS)
+	$(PYTHON) -c "import os, sys; os.makedirs('lib', exist_ok=True); open(sys.argv[1], 'wb').write(b''.join(open(f, 'rb').read() for f in sys.argv[2:]))" $@ $(LIBOBJS)
 
 run: dh0/game
 	"$(WINUAE)" -f uae/a500.uae -s "kickstart_rom_file=:AROS" \
@@ -94,6 +120,7 @@ header:
 clean:
 	-$(RM) $(call fix,dh0/game) $(addprefix $(call fix,dh0/),$(EXAMPLES))
 	-$(RM) $(call fix,dist/*.adf dist/*.hdf dist/startup-sequence)
+	-$(RM) $(call fix,$(LIBFILE)) $(call fix,$(LIBOBJS))
 
 # --- all examples on one hardfile, started from a menu -----------------
 # The root holds the menu, every example and one shared data drawer
@@ -113,3 +140,9 @@ dist/GFCDemos.hdf: examples dist/menu-startup assets/icons/game.info
 	  + write dh0/00_menu menu + write assets/icons/game.info menu.info \
 	  $(foreach d,$(MENU_DEMOS),+ write dh0/$(d) $(d)) + makedir data \
 	  $(foreach f,$(MENU_DATA),+ write $(firstword $(wildcard examples/*/data/$(f))) data/$(f))
+
+# --- the manual as PDF -------------------------------------------------
+# dist/GFC.Amiga-Manual-v<VERSION>.pdf from README.md, docs/*.md, CHANGELOG.md
+# and the screenshots in docs/manual/screens/. Needs pandoc and Chrome.
+manual:
+	$(PYTHON) tools/make_manual.py

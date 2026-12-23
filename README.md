@@ -66,6 +66,22 @@ int main(void)
 Build with `vc +kick13 -c99 -O2 -cpu=68000 -I. game.c -o game`, or use
 the Makefile.
 
+### Two ways to use it
+
+- **One file** (above): `#define GFC_IMPLEMENTATION` compiles the whole
+  library into the program. Nothing else needed; each program is about
+  25 KB, whatever it uses.
+- **Linker library:** `make lib` builds `lib/gfc.lib` (one object per
+  module). Compile the program with `-DGFC_IMPLEMENTED` and link with
+  `-Llib -lgfc`; only the modules it uses go in, so programs are about half
+  the size (8–17 KB for the examples). The Makefile does this with `LIB=1`,
+  e.g. `make hdf EX=03_tilemap LIB=1`. The source stays the same:
+  `-DGFC_IMPLEMENTED` switches its `GFC_IMPLEMENTATION` off.
+
+```
+vc +kick13 -c99 -O2 -cpu=68000 -I. -DGFC_IMPLEMENTED game.c -o game -Llib -lgfc
+```
+
 ## Examples
 
 | | |
@@ -110,6 +126,7 @@ HDF: `make adf EX=06_files GAME=Files`. `make EX=03_tilemap run` builds one and 
 - [ADF and HDF images](docs/disk-images.md)
 - [Testing](docs/testing.md)
 - [Changing the library](docs/developing.md)
+- **Manual as PDF:** `make manual` builds `dist/GFC.Amiga-Manual-v<version>.pdf` from these pages, with a screenshot of every example (needs pandoc and Chrome)
 
 ## Layout
 
@@ -117,7 +134,10 @@ HDF: `make adf EX=06_files GAME=Files`. `make EX=03_tilemap run` builds one and 
 gfc.h        the library (generated - edit engine/ instead)
 engine/          library sources, one module per file
 examples/        example programs
-tools/           amalgamate.py builds gfc.h, make_player.py makes web players
+lib/             gfc.lib, built by make lib
+tools/           amalgamate.py builds gfc.h, make_player.py makes web players,
+                 make_manual.py builds the PDF manual
+docs/manual/     manual style sheet and example screenshots
 uae/a500.uae     WinUAE config (no ROM inside)
 vamiga/          vAmigaWeb config (no ROM inside)
 web/             web player, filled by tools/make_player.py

@@ -66,6 +66,7 @@ is freed by `sys_exit()`. Up to 64 allocations.
 void  sys_os_resume(void);
 void  sys_os_pause(void);
 BOOL  sys_is_taken(void);
+void *sys_dosbase(void);         /* dos.library base for your own OS calls (e.g. Execute in 00_menu) */
 ```
 Hand the machine back to AmigaOS for a moment and take it again. The file
 functions do this themselves; you rarely need it.

@@ -14,6 +14,7 @@ void  sys_exit(void);
 void  sys_os_resume(void);
 void  sys_os_pause(void);
 BOOL  sys_is_taken(void);                 /* between sys_init and sys_exit */
+void *sys_dosbase(void);          /* dos.library base for your own OS calls; opened on first use */
 
 /* PAL or NTSC machine, from graphics.library (valid after sys_init):
      if (sys_is_pal()) ...       SCREEN_H: 256 on PAL, 200 on NTSC

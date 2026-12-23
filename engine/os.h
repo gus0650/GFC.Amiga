@@ -69,6 +69,5 @@ LONG  __os_Write(void *, LONG, const void *, LONG);
 #define OFFSET_BEGINNING   (-1)
 #define OFFSET_END         1
 
-void *sys_dosbase(void);       /* opens dos.library on first use */
 
 #endif
